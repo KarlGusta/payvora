@@ -1,27 +1,26 @@
-
 <?php
 $user = current_user();
 ?>
 
-<header class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-5 lg:px-8 sticky top-0 z-30">
+<header class="h-16 bg-white border-b border-payvora-border flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
 
     <!-- Left Section -->
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-3">
 
         <button
             id="sidebar-toggle"
             type="button"
-            class="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-600"
+            class="lg:hidden p-2 rounded-full hover:bg-payvora-subtle text-payvora-muted transition-colors"
             aria-label="Toggle navigation"
         >
-            <i data-lucide="menu" class="w-6 h-6"></i>
+            <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
 
         <div>
-            <h2 class="text-lg font-semibold text-gray-900">
+            <h2 class="text-base font-medium text-payvora-navy leading-tight">
                 <?= e($pageTitle ?? 'Dashboard') ?>
             </h2>
-            <p class="text-xs text-gray-500 hidden sm:block">
+            <p class="text-xs text-payvora-muted hidden sm:block mt-0.5">
                 Welcome to your workspace
             </p>
         </div>
@@ -29,31 +28,31 @@ $user = current_user();
     </div>
 
     <!-- Right Section -->
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1.5">
 
         <button
             type="button"
-            class="p-2.5 rounded-lg hover:bg-gray-100 text-gray-500"
+            class="p-2 rounded-full hover:bg-payvora-subtle text-payvora-muted transition-colors"
             aria-label="Notifications"
         >
             <i data-lucide="bell" class="w-5 h-5"></i>
         </button>
 
-        <div class="h-8 w-px bg-gray-200 mx-1"></div>
+        <div class="h-6 w-px bg-payvora-border mx-2 hidden sm:block"></div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 pl-1">
 
             <div class="hidden sm:block text-right">
-                <p class="text-sm font-semibold text-gray-800">
+                <p class="text-sm font-medium text-payvora-navy leading-tight">
                     <?= e($user['name'] ?? 'User') ?>
                 </p>
 
-                <p class="text-xs text-gray-500">
+                <p class="text-xs text-payvora-muted leading-tight">
                     <?= e(ucwords(str_replace('_', ' ', $user['role'] ?? 'Employee'))) ?>
                 </p>
             </div>
 
-            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+            <div class="w-8 h-8 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center font-medium text-sm">
                 <?= strtoupper(substr($user['name'] ?? 'U', 0, 1)) ?>
             </div>
 
