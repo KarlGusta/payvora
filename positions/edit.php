@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -128,170 +127,143 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Shared field styling (Gmail / Google outlined fields).
+$labelClass = 'block text-xs font-medium text-payvora-muted mb-1.5';
+$inputClass = 'w-full px-4 py-2.5 text-sm text-payvora-navy bg-white border border-payvora-border rounded-lg placeholder:text-payvora-muted/70 hover:border-payvora-muted focus:outline-none focus:border-payvora-primary focus:ring-1 focus:ring-payvora-primary transition';
+
 require_once __DIR__ . '/../includes/header.php';
 
 ?>
 
 <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
 
-<div class="flex-1 min-w-0">
+<div class="flex-1 min-w-0 min-h-screen bg-[#f6f7fb]">
 
     <?php require_once __DIR__ . '/../includes/topbar.php'; ?>
 
-    <main class="p-6 lg:p-8">
+    <main class="px-3 pb-4 lg:pr-5">
 
-        <div class="mb-8">
+        <div class="max-w-3xl">
 
-            <a href="<?= app_url('positions/index.php') ?>"
-               class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-indigo-600 mb-4">
+            <!-- Heading -->
+            <div class="flex items-center gap-3 mb-4 px-1">
 
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Back to Job Positions
+                <a
+                    href="<?= app_url('positions/index.php') ?>"
+                    class="w-10 h-10 flex items-center justify-center rounded-full text-payvora-navy hover:bg-black/5 transition-colors"
+                    aria-label="Back to job positions"
+                >
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
 
-            </a>
+                <div>
+                    <h1 class="text-[22px] text-payvora-navy">Edit job position</h1>
+                    <p class="text-sm text-payvora-muted">Update job position information and status.</p>
+                </div>
 
-            <h1 class="text-2xl font-bold text-gray-900">
-                Edit Job Position
-            </h1>
+            </div>
 
-            <p class="text-gray-500 mt-1">
-                Update job position information and status.
-            </p>
+            <!-- Validation errors -->
+            <?php if (!empty($errors)): ?>
 
-        </div>
+                <div class="mb-3 flex gap-3 p-4 rounded-2xl bg-red-50 text-payvora-danger">
 
-        <?php if (!empty($errors)): ?>
-
-            <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
-
-                <div class="flex gap-3">
-
-                    <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 shrink-0"></i>
+                    <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
 
                     <div>
+                        <p class="text-sm font-medium mb-1">Please correct the following:</p>
 
-                        <p class="font-semibold text-red-800">
-                            Please correct the following:
-                        </p>
-
-                        <ul class="list-disc pl-5 mt-2 text-sm text-red-700 space-y-1">
-
+                        <ul class="list-disc list-inside text-sm space-y-0.5">
                             <?php foreach ($errors as $error): ?>
                                 <li><?= e($error) ?></li>
                             <?php endforeach; ?>
-
                         </ul>
-
                     </div>
 
                 </div>
 
-            </div>
+            <?php endif; ?>
 
-        <?php endif; ?>
+            <section class="bg-white rounded-2xl overflow-hidden">
 
-        <div class="bg-white border border-gray-100 rounded-2xl overflow-hidden max-w-3xl">
+                <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+                    <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
+                        <i data-lucide="briefcase-business" class="w-4 h-4"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-medium text-payvora-navy">Position information</h2>
+                        <p class="text-xs text-payvora-muted truncate">Editing: <?= e($position['title']) ?></p>
+                    </div>
+                </div>
 
-            <div class="p-6 border-b border-gray-100">
+                <form method="POST" action="">
 
-                <h2 class="text-lg font-bold text-gray-900">
-                    Position Information
-                </h2>
+                    <?= csrf_field() ?>
 
-                <p class="text-sm text-gray-500 mt-1">
-                    Editing: <?= e($position['title']) ?>
-                </p>
+                    <div class="p-5 space-y-5">
 
-            </div>
+                        <div>
+                            <label for="title" class="<?= $labelClass ?>">
+                                Position title <span class="text-payvora-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="title"
+                                name="title"
+                                value="<?= e($title) ?>"
+                                maxlength="150"
+                                required
+                                class="<?= $inputClass ?>"
+                            >
+                        </div>
 
-            <form method="POST" action="">
+                        <div>
+                            <label for="description" class="<?= $labelClass ?>">Description</label>
+                            <textarea
+                                id="description"
+                                name="description"
+                                rows="4"
+                                placeholder="Describe the responsibilities of this position..."
+                                class="<?= $inputClass ?>"
+                            ><?= e($description) ?></textarea>
+                        </div>
 
-                <?= csrf_field() ?>
+                        <div>
+                            <label for="status" class="<?= $labelClass ?>">Position status</label>
+                            <select id="status" name="status" class="<?= $inputClass ?>">
+                                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
+                                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                            </select>
+                        </div>
 
-                <div class="p-6 space-y-6">
+                    </div>
 
-                    <div>
+                    <div class="px-5 py-4 border-t border-black/5 flex flex-col-reverse sm:flex-row justify-end items-center gap-2">
 
-                        <label for="title" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Position Title <span class="text-red-500">*</span>
-                        </label>
-
-                        <input
-                            type="text"
-                            id="title"
-                            name="title"
-                            value="<?= e($title) ?>"
-                            maxlength="150"
-                            required
-                            class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        <a
+                            href="<?= app_url('positions/index.php') ?>"
+                            class="w-full sm:w-auto px-6 py-2.5 text-center rounded-full text-sm font-medium text-payvora-primary hover:bg-payvora-light transition-colors"
                         >
+                            Cancel
+                        </a>
 
-                    </div>
-
-                    <div>
-
-                        <label for="description" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Description
-                        </label>
-
-                        <textarea
-                            id="description"
-                            name="description"
-                            rows="4"
-                            placeholder="Describe the responsibilities of this position..."
-                            class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        ><?= e($description) ?></textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label for="status" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Position Status
-                        </label>
-
-                        <select
-                            id="status"
-                            name="status"
-                            class="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        <button
+                            type="submit"
+                            class="w-full sm:w-auto px-7 py-2.5 rounded-full bg-payvora-primary hover:bg-payvora-primaryHover text-white text-sm font-medium shadow-soft hover:shadow-elevated transition"
                         >
-
-                            <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>
-                                Active
-                            </option>
-
-                            <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>
-                                Inactive
-                            </option>
-
-                        </select>
+                            Update position
+                        </button>
 
                     </div>
 
-                </div>
+                </form>
 
-                <div class="px-6 py-5 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row justify-end gap-3">
-
-                    <a href="<?= app_url('positions/index.php') ?>"
-                       class="px-6 py-3 text-center border border-gray-200 bg-white text-gray-700 rounded-xl font-semibold hover:bg-gray-50">
-                        Cancel
-                    </a>
-
-                    <button
-                        type="submit"
-                        class="px-6 py-3 bg-payvora-primary text-white rounded-xl font-semibold hover:bg-indigo-700"
-                    >
-                        Update Position
-                    </button>
-
-                </div>
-
-            </form>
+            </section>
 
         </div>
 
     </main>
 
-</div>
+    <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+</div>

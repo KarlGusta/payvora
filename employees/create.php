@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -370,261 +369,181 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Shared field styling (Gmail / Google outlined fields).
+$labelClass = 'block text-xs font-medium text-payvora-muted mb-1.5';
+$inputClass = 'w-full px-4 py-2.5 text-sm text-payvora-navy bg-white border border-payvora-border rounded-lg placeholder:text-payvora-muted/70 hover:border-payvora-muted focus:outline-none focus:border-payvora-primary focus:ring-1 focus:ring-payvora-primary transition';
+
 require_once __DIR__ . '/../includes/header.php';
 
 ?>
 
 <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
 
-<div class="flex-1 min-w-0">
+<div class="flex-1 min-w-0 min-h-screen bg-[#f6f7fb]">
 
     <?php require_once __DIR__ . '/../includes/topbar.php'; ?>
 
-    <main class="p-5 lg:p-8">
+    <main class="px-3 pb-4 lg:pr-5">
 
-        <div class="max-w-5xl mx-auto">
+        <div class="max-w-5xl">
 
             <!-- Heading -->
-
-            <div class="flex items-center gap-4 mb-8">
+            <div class="flex items-center gap-3 mb-4 px-1">
 
                 <a
                     href="<?= app_url('employees/index.php') ?>"
-                    class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-200 bg-white hover:bg-gray-50"
+                    class="w-10 h-10 flex items-center justify-center rounded-full text-payvora-navy hover:bg-black/5 transition-colors"
+                    aria-label="Back to employees"
                 >
                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
                 </a>
 
                 <div>
-
-                    <h1 class="text-2xl font-bold text-gray-900">
-                        Add Employee
-                    </h1>
-
-                    <p class="text-gray-500 mt-1">
-                        Register a new employee in your organisation.
-                    </p>
-
+                    <h1 class="text-[22px] text-payvora-navy">Add employee</h1>
+                    <p class="text-sm text-payvora-muted">Register a new employee in your organisation.</p>
                 </div>
 
             </div>
 
-
-            <!-- Validation Errors -->
-
+            <!-- Validation errors -->
             <?php if (!empty($errors)): ?>
 
-                <div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
+                <div class="mb-3 flex gap-3 p-4 rounded-2xl bg-red-50 text-payvora-danger">
 
-                    <p class="font-semibold text-red-800 mb-2">
-                        Please correct the following:
-                    </p>
+                    <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
 
-                    <ul class="list-disc list-inside text-sm text-red-700 space-y-1">
+                    <div>
+                        <p class="text-sm font-medium mb-1">Please correct the following:</p>
 
-                        <?php foreach ($errors as $error): ?>
-
-                            <li><?= e($error) ?></li>
-
-                        <?php endforeach; ?>
-
-                    </ul>
+                        <ul class="list-disc list-inside text-sm space-y-0.5">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
 
                 </div>
 
             <?php endif; ?>
 
-
-            <form method="POST" action="<?= app_url('employees/create.php') ?>">
+            <form method="POST" action="<?= app_url('employees/create.php') ?>" class="space-y-3">
 
                 <?= csrf_field() ?>
 
+                <!-- Personal information -->
+                <section class="bg-white rounded-2xl overflow-hidden">
 
-                <!-- Personal Information -->
-
-                <div class="bg-white border border-gray-200 rounded-xl overflow-hidden mb-6">
-
-                    <div class="p-6 border-b border-gray-100">
-
-                        <h2 class="text-lg font-bold text-gray-900">
-                            Personal Information
-                        </h2>
-
-                        <p class="text-sm text-gray-500 mt-1">
-                            Enter the employee's basic personal details.
-                        </p>
-
+                    <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+                        <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-medium text-payvora-navy">Personal information</h2>
+                            <p class="text-xs text-payvora-muted">Enter the employee's basic personal details.</p>
+                        </div>
                     </div>
 
-
-                    <div class="p-6 grid md:grid-cols-2 gap-6">
+                    <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                First Name *
-                            </label>
-
+                            <label class="<?= $labelClass ?>">First name *</label>
                             <input
                                 type="text"
                                 name="first_name"
                                 value="<?= e($firstName) ?>"
                                 required
                                 maxlength="100"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Middle Name
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Middle name</label>
                             <input
                                 type="text"
                                 name="middle_name"
                                 value="<?= e($middleName) ?>"
                                 maxlength="100"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Last Name *
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Last name *</label>
                             <input
                                 type="text"
                                 name="last_name"
                                 value="<?= e($lastName) ?>"
                                 required
                                 maxlength="100"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Gender
-                            </label>
-
-                            <select
-                                name="gender"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                            >
-
-                                <option value="">Select Gender</option>
-
-                                <option value="male" <?= $gender === 'male' ? 'selected' : '' ?>>
-                                    Male
-                                </option>
-
-                                <option value="female" <?= $gender === 'female' ? 'selected' : '' ?>>
-                                    Female
-                                </option>
-
-                                <option value="other" <?= $gender === 'other' ? 'selected' : '' ?>>
-                                    Other
-                                </option>
-
-                                <option value="prefer_not_to_say" <?= $gender === 'prefer_not_to_say' ? 'selected' : '' ?>>
-                                    Prefer not to say
-                                </option>
-
+                            <label class="<?= $labelClass ?>">Gender</label>
+                            <select name="gender" class="<?= $inputClass ?>">
+                                <option value="">Select gender</option>
+                                <option value="male" <?= $gender === 'male' ? 'selected' : '' ?>>Male</option>
+                                <option value="female" <?= $gender === 'female' ? 'selected' : '' ?>>Female</option>
+                                <option value="other" <?= $gender === 'other' ? 'selected' : '' ?>>Other</option>
+                                <option value="prefer_not_to_say" <?= $gender === 'prefer_not_to_say' ? 'selected' : '' ?>>Prefer not to say</option>
                             </select>
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Date of Birth
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Date of birth</label>
                             <input
                                 type="date"
                                 name="date_of_birth"
                                 value="<?= e($dateOfBirth) ?>"
                                 max="<?= date('Y-m-d') ?>"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Personal Email
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Personal email</label>
                             <input
                                 type="email"
                                 name="personal_email"
                                 value="<?= e($personalEmail) ?>"
                                 maxlength="190"
                                 placeholder="employee@example.com"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div class="md:col-span-2">
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Residential Address
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Residential address</label>
                             <textarea
                                 name="address"
                                 rows="3"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             ><?= e($address) ?></textarea>
-
                         </div>
 
                     </div>
 
-                </div>
+                </section>
 
+                <!-- Employment information -->
+                <section class="bg-white rounded-2xl overflow-hidden">
 
-                <!-- Employment Information -->
-
-                <div class="bg-white border border-gray-200 rounded-xl overflow-hidden mb-6">
-
-                    <div class="p-6 border-b border-gray-100">
-
-                        <h2 class="text-lg font-bold text-gray-900">
-                            Employment Information
-                        </h2>
-
-                        <p class="text-sm text-gray-500 mt-1">
-                            Employee identification and job details.
-                        </p>
-
+                    <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+                        <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
+                            <i data-lucide="briefcase-business" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-medium text-payvora-navy">Employment information</h2>
+                            <p class="text-xs text-payvora-muted">Employee identification and job details.</p>
+                        </div>
                     </div>
 
-
-                    <div class="p-6 grid md:grid-cols-2 gap-6">
+                    <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Employee Number *
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Employee number *</label>
                             <input
                                 type="text"
                                 name="employee_number"
@@ -632,234 +551,147 @@ require_once __DIR__ . '/../includes/header.php';
                                 required
                                 maxlength="100"
                                 placeholder="e.g. EMP001"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Work Email
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Work email</label>
                             <input
                                 type="email"
                                 name="work_email"
                                 value="<?= e($workEmail) ?>"
                                 maxlength="190"
                                 placeholder="employee@company.com"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Work Phone
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Work phone</label>
                             <input
                                 type="tel"
                                 name="phone"
                                 value="<?= e($phone) ?>"
                                 maxlength="50"
                                 placeholder="Employee phone number"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Hire Date *
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Hire date *</label>
                             <input
                                 type="date"
                                 name="hire_date"
                                 value="<?= e($hireDate) ?>"
                                 required
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Department
-                            </label>
-
-                            <select
-                                name="department_id"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                            >
-
-                                <option value="">Select Department</option>
-
+                            <label class="<?= $labelClass ?>">Department</label>
+                            <select name="department_id" class="<?= $inputClass ?>">
+                                <option value="">Select department</option>
                                 <?php foreach ($departments as $department): ?>
-
                                     <option
                                         value="<?= (int) $department['id'] ?>"
                                         <?= (string) $departmentId === (string) $department['id'] ? 'selected' : '' ?>
                                     >
                                         <?= e($department['name']) ?>
                                     </option>
-
                                 <?php endforeach; ?>
-
                             </select>
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Position
-                            </label>
-
-                            <select
-                                name="position_id"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                            >
-
-                                <option value="">Select Position</option>
-
+                            <label class="<?= $labelClass ?>">Position</label>
+                            <select name="position_id" class="<?= $inputClass ?>">
+                                <option value="">Select position</option>
                                 <?php foreach ($positions as $position): ?>
-
                                     <option
                                         value="<?= (int) $position['id'] ?>"
                                         <?= (string) $positionId === (string) $position['id'] ? 'selected' : '' ?>
                                     >
                                         <?= e($position['title']) ?>
                                     </option>
-
                                 <?php endforeach; ?>
-
                             </select>
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Employment Status
-                            </label>
-
-                            <select
-                                name="employment_status"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                            >
-
-                                <option value="active" <?= $employmentStatus === 'active' ? 'selected' : '' ?>>
-                                    Active
-                                </option>
-
-                                <option value="on_leave" <?= $employmentStatus === 'on_leave' ? 'selected' : '' ?>>
-                                    On Leave
-                                </option>
-
-                                <option value="terminated" <?= $employmentStatus === 'terminated' ? 'selected' : '' ?>>
-                                    Terminated
-                                </option>
-
-                                <option value="resigned" <?= $employmentStatus === 'resigned' ? 'selected' : '' ?>>
-                                    Resigned
-                                </option>
-
+                            <label class="<?= $labelClass ?>">Employment status</label>
+                            <select name="employment_status" class="<?= $inputClass ?>">
+                                <option value="active" <?= $employmentStatus === 'active' ? 'selected' : '' ?>>Active</option>
+                                <option value="on_leave" <?= $employmentStatus === 'on_leave' ? 'selected' : '' ?>>On Leave</option>
+                                <option value="terminated" <?= $employmentStatus === 'terminated' ? 'selected' : '' ?>>Terminated</option>
+                                <option value="resigned" <?= $employmentStatus === 'resigned' ? 'selected' : '' ?>>Resigned</option>
                             </select>
-
                         </div>
 
                     </div>
 
-                </div>
+                </section>
 
+                <!-- Emergency contact -->
+                <section class="bg-white rounded-2xl overflow-hidden">
 
-                <!-- Emergency Contact -->
-
-                <div class="bg-white border border-gray-200 rounded-xl overflow-hidden mb-6">
-
-                    <div class="p-6 border-b border-gray-100">
-
-                        <h2 class="text-lg font-bold text-gray-900">
-                            Emergency Contact
-                        </h2>
-
-                        <p class="text-sm text-gray-500 mt-1">
-                            Contact details of someone to reach in an emergency.
-                        </p>
-
+                    <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+                        <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-medium text-payvora-navy">Emergency contact</h2>
+                            <p class="text-xs text-payvora-muted">Contact details of someone to reach in an emergency.</p>
+                        </div>
                     </div>
 
-
-                    <div class="p-6 grid md:grid-cols-2 gap-6">
+                    <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Contact Name
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Contact name</label>
                             <input
                                 type="text"
                                 name="emergency_contact_name"
                                 value="<?= e($emergencyContactName) ?>"
                                 maxlength="150"
                                 placeholder="Full name"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
-
                         <div>
-
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Contact Phone
-                            </label>
-
+                            <label class="<?= $labelClass ?>">Contact phone</label>
                             <input
                                 type="tel"
                                 name="emergency_contact_phone"
                                 value="<?= e($emergencyContactPhone) ?>"
                                 maxlength="50"
                                 placeholder="Phone number"
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                class="<?= $inputClass ?>"
                             >
-
                         </div>
 
                     </div>
 
-                </div>
+                </section>
 
-
-                <!-- Form Actions -->
-
-                <div class="flex flex-col-reverse sm:flex-row justify-end gap-3">
+                <!-- Form actions -->
+                <div class="flex flex-col-reverse sm:flex-row justify-end items-center gap-2 px-1 pt-1">
 
                     <a
                         href="<?= app_url('employees/index.php') ?>"
-                        class="px-6 py-3 text-center border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50"
+                        class="w-full sm:w-auto px-6 py-2.5 text-center rounded-full text-sm font-medium text-payvora-primary hover:bg-payvora-light transition-colors"
                     >
                         Cancel
                     </a>
 
                     <button
                         type="submit"
-                        class="px-7 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition"
+                        class="w-full sm:w-auto px-7 py-2.5 rounded-full bg-payvora-primary hover:bg-payvora-primaryHover text-white text-sm font-medium shadow-soft hover:shadow-elevated transition"
                     >
-                        Save Employee
+                        Save employee
                     </button>
 
                 </div>

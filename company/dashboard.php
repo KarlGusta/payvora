@@ -11,133 +11,88 @@ $user = current_user();
 
 $pageTitle = 'Dashboard';
 
+// Display values (swap the placeholders for real queries later)
+$name    = $user['name'] ?? 'User';
+$email   = $user['email'] ?? '';
+$role    = ucwords(str_replace('_', ' ', $user['role'] ?? ''));
+$initial = mb_strtoupper(mb_substr($name, 0, 1));
+
+// Stat cards: [icon, label, value, note]
+$stats = [
+    ['users',      'Employees',     '0',           'Registered employees'],
+    ['network',    'Departments',   '0',           'Company departments'],
+    ['calendar',   'Pending leave', '0',           'Awaiting approval'],
+    ['banknote',   'Payroll',       'Not started', 'Current payroll period'],
+];
+
+// Setup tasks: [icon, title, description]
+$tasks = [
+    ['building-2', 'Set up your company', 'Complete your company profile.'],
+    ['users',      'Add employees',       'Start building your workforce directory.'],
+    ['wallet',     'Configure payroll',   'Prepare your payroll settings.'],
+];
+
 require_once __DIR__ . '/../includes/header.php';
 
 ?>
 
 <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
 
-<div class="flex-1 min-w-0">
+<div class="flex-1 min-w-0 min-h-screen bg-[#f6f7fb]">
 
     <?php require_once __DIR__ . '/../includes/topbar.php'; ?>
 
-    <main class="p-4 lg:p-6">
+    <main class="px-3 pb-4 lg:pr-5">
 
-        <div class="mb-6">
-            <h1 class="text-xl font-medium text-payvora-navy">
-                Welcome, <?= e($user['name'] ?? 'User') ?>
-            </h1>
-
-            <p class="text-sm text-payvora-muted mt-1">
-                Here's an overview of your workforce.
-            </p>
+        <div class="mb-4 px-1">
+            <h1 class="text-[22px] text-payvora-navy">Welcome, <?= e($name) ?></h1>
+            <p class="text-sm text-payvora-muted">Here's an overview of your workforce.</p>
         </div>
 
-        <!-- Stats -->
-        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-
-            <div class="dashboard-card">
-                <p class="text-sm text-payvora-muted">Total Employees</p>
-                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
-                <p class="text-xs text-payvora-muted mt-1.5">Registered employees</p>
-            </div>
-
-            <div class="dashboard-card">
-                <p class="text-sm text-payvora-muted">Departments</p>
-                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
-                <p class="text-xs text-payvora-muted mt-1.5">Company departments</p>
-            </div>
-
-            <div class="dashboard-card">
-                <p class="text-sm text-payvora-muted">Pending Leave Requests</p>
-                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
-                <p class="text-xs text-payvora-muted mt-1.5">Awaiting approval</p>
-            </div>
-
-            <div class="dashboard-card">
-                <p class="text-sm text-payvora-muted">Payroll Status</p>
-                <h2 class="text-lg font-medium text-payvora-navy mt-2">Not Started</h2>
-                <p class="text-xs text-payvora-muted mt-1.5">Current payroll period</p>
-            </div>
-
+        <!-- Stat cards -->
+        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <?php foreach ($stats as [$icon, $label, $value, $note]): ?>
+                <div class="bg-white rounded-2xl p-5 hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm text-payvora-muted"><?= e($label) ?></p>
+                        <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
+                            <i data-lucide="<?= e($icon) ?>" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <p class="text-2xl text-payvora-navy mt-2"><?= e($value) ?></p>
+                    <p class="text-xs text-payvora-muted mt-1"><?= e($note) ?></p>
+                </div>
+            <?php endforeach; ?>
         </div>
 
-        <!-- Content panels -->
-        <div class="grid lg:grid-cols-3 gap-4 mt-6">
+        <div class="grid lg:grid-cols-3 gap-3 mt-3 items-start">
 
-            <div class="lg:col-span-2 surface p-5">
+            <section class="lg:col-span-2 bg-white rounded-2xl overflow-hidden">
+                <h2 class="px-5 py-4 text-sm font-medium text-payvora-navy border-b border-black/5">Getting started</h2>
+                <ul class="divide-y divide-black/5">
+                    <?php foreach ($tasks as [$icon, $title, $text]): ?>
+                        <li class="flex items-center gap-4 px-5 py-3.5 hover:bg-[#f6f7fb]">
+                            <i data-lucide="<?= e($icon) ?>" class="w-5 h-5 shrink-0 text-payvora-primary"></i>
+                            <div>
+                                <p class="text-sm font-medium text-payvora-navy"><?= e($title) ?></p>
+                                <p class="text-xs text-payvora-muted"><?= e($text) ?></p>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
 
-                <h3 class="text-sm font-medium text-payvora-navy mb-4">
-                    Getting Started
-                </h3>
-
-                <div class="space-y-4">
-
-                    <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
-                            <i data-lucide="building-2" class="w-4 h-4"></i>
-                        </div>
-
+            <section class="bg-white rounded-2xl p-5">
+                <h2 class="text-sm font-medium text-payvora-navy mb-4">Account information</h2>
+                <dl class="space-y-3 text-sm">
+                    <?php foreach (['Name' => $name, 'Email' => $email, 'Role' => $role] as $k => $v): ?>
                         <div>
-                            <p class="text-sm font-medium text-payvora-navy">Set up your company</p>
-                            <p class="text-xs text-payvora-muted mt-0.5">Complete your company profile.</p>
+                            <dt class="text-xs text-payvora-muted"><?= e($k) ?></dt>
+                            <dd class="font-medium text-payvora-navy break-all"><?= e($v) ?></dd>
                         </div>
-                    </div>
-
-                    <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                        </div>
-
-                        <div>
-                            <p class="text-sm font-medium text-payvora-navy">Add employees</p>
-                            <p class="text-xs text-payvora-muted mt-0.5">Start building your workforce directory.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
-                            <i data-lucide="wallet" class="w-4 h-4"></i>
-                        </div>
-
-                        <div>
-                            <p class="text-sm font-medium text-payvora-navy">Configure payroll</p>
-                            <p class="text-xs text-payvora-muted mt-0.5">Prepare your payroll settings.</p>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="surface p-5">
-
-                <h3 class="text-sm font-medium text-payvora-navy mb-4">
-                    Account Information
-                </h3>
-
-                <div class="space-y-3.5 text-sm">
-
-                    <div>
-                        <p class="text-xs text-payvora-muted">Name</p>
-                        <p class="font-medium text-payvora-navy mt-0.5"><?= e($user['name'] ?? '') ?></p>
-                    </div>
-
-                    <div>
-                        <p class="text-xs text-payvora-muted">Email</p>
-                        <p class="font-medium text-payvora-navy mt-0.5 break-all"><?= e($user['email'] ?? '') ?></p>
-                    </div>
-
-                    <div>
-                        <p class="text-xs text-payvora-muted">Role</p>
-                        <p class="font-medium text-payvora-navy mt-0.5">
-                            <?= e(ucwords(str_replace('_', ' ', $user['role'] ?? ''))) ?>
-                        </p>
-                    </div>
-
-                </div>
-
-            </div>
+                    <?php endforeach; ?>
+                </dl>
+            </section>
 
         </div>
 
