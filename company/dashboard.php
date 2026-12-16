@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -22,86 +21,88 @@ require_once __DIR__ . '/../includes/header.php';
 
     <?php require_once __DIR__ . '/../includes/topbar.php'; ?>
 
-    <main class="p-5 lg:p-8">
+    <main class="p-4 lg:p-6">
 
-        <div class="mb-8">
-            <h1 class="text-2xl font-bold text-gray-900">
+        <div class="mb-6">
+            <h1 class="text-xl font-medium text-payvora-navy">
                 Welcome, <?= e($user['name'] ?? 'User') ?>
             </h1>
 
-            <p class="text-gray-500 mt-2">
+            <p class="text-sm text-payvora-muted mt-1">
                 Here's an overview of your workforce.
             </p>
         </div>
 
-        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <!-- Stats -->
+        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
             <div class="dashboard-card">
-                <p class="text-sm text-gray-500">Total Employees</p>
-                <h2 class="text-3xl font-bold mt-3">0</h2>
-                <p class="text-xs text-gray-400 mt-2">Registered employees</p>
+                <p class="text-sm text-payvora-muted">Total Employees</p>
+                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
+                <p class="text-xs text-payvora-muted mt-1.5">Registered employees</p>
             </div>
 
             <div class="dashboard-card">
-                <p class="text-sm text-gray-500">Departments</p>
-                <h2 class="text-3xl font-bold mt-3">0</h2>
-                <p class="text-xs text-gray-400 mt-2">Company departments</p>
+                <p class="text-sm text-payvora-muted">Departments</p>
+                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
+                <p class="text-xs text-payvora-muted mt-1.5">Company departments</p>
             </div>
 
             <div class="dashboard-card">
-                <p class="text-sm text-gray-500">Pending Leave Requests</p>
-                <h2 class="text-3xl font-bold mt-3">0</h2>
-                <p class="text-xs text-gray-400 mt-2">Awaiting approval</p>
+                <p class="text-sm text-payvora-muted">Pending Leave Requests</p>
+                <h2 class="text-2xl font-medium text-payvora-navy mt-2">0</h2>
+                <p class="text-xs text-payvora-muted mt-1.5">Awaiting approval</p>
             </div>
 
             <div class="dashboard-card">
-                <p class="text-sm text-gray-500">Payroll Status</p>
-                <h2 class="text-2xl font-bold mt-3">Not Started</h2>
-                <p class="text-xs text-gray-400 mt-2">Current payroll period</p>
+                <p class="text-sm text-payvora-muted">Payroll Status</p>
+                <h2 class="text-lg font-medium text-payvora-navy mt-2">Not Started</h2>
+                <p class="text-xs text-payvora-muted mt-1.5">Current payroll period</p>
             </div>
 
         </div>
 
-        <div class="grid lg:grid-cols-3 gap-6 mt-8">
+        <!-- Content panels -->
+        <div class="grid lg:grid-cols-3 gap-4 mt-6">
 
-            <div class="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-6">
+            <div class="lg:col-span-2 surface p-5">
 
-                <h3 class="font-bold text-gray-900 mb-5">
+                <h3 class="text-sm font-medium text-payvora-navy mb-4">
                     Getting Started
                 </h3>
 
-                <div class="space-y-5">
+                <div class="space-y-4">
 
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                            <i data-lucide="building-2"></i>
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
+                            <i data-lucide="building-2" class="w-4 h-4"></i>
                         </div>
 
                         <div>
-                            <p class="font-semibold text-sm">Set up your company</p>
-                            <p class="text-xs text-gray-500">Complete your company profile.</p>
+                            <p class="text-sm font-medium text-payvora-navy">Set up your company</p>
+                            <p class="text-xs text-payvora-muted mt-0.5">Complete your company profile.</p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
-                            <i data-lucide="users"></i>
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-4 h-4"></i>
                         </div>
 
                         <div>
-                            <p class="font-semibold text-sm">Add employees</p>
-                            <p class="text-xs text-gray-500">Start building your workforce directory.</p>
+                            <p class="text-sm font-medium text-payvora-navy">Add employees</p>
+                            <p class="text-xs text-payvora-muted mt-0.5">Start building your workforce directory.</p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-                            <i data-lucide="wallet"></i>
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-payvora-light text-payvora-primary flex items-center justify-center shrink-0">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
                         </div>
 
                         <div>
-                            <p class="font-semibold text-sm">Configure payroll</p>
-                            <p class="text-xs text-gray-500">Prepare your payroll settings.</p>
+                            <p class="text-sm font-medium text-payvora-navy">Configure payroll</p>
+                            <p class="text-xs text-payvora-muted mt-0.5">Prepare your payroll settings.</p>
                         </div>
                     </div>
 
@@ -109,27 +110,27 @@ require_once __DIR__ . '/../includes/header.php';
 
             </div>
 
-            <div class="bg-white border border-gray-200 rounded-xl p-6">
+            <div class="surface p-5">
 
-                <h3 class="font-bold text-gray-900 mb-4">
+                <h3 class="text-sm font-medium text-payvora-navy mb-4">
                     Account Information
                 </h3>
 
-                <div class="space-y-4 text-sm">
+                <div class="space-y-3.5 text-sm">
 
                     <div>
-                        <p class="text-gray-400 text-xs">Name</p>
-                        <p class="font-medium mt-1"><?= e($user['name'] ?? '') ?></p>
+                        <p class="text-xs text-payvora-muted">Name</p>
+                        <p class="font-medium text-payvora-navy mt-0.5"><?= e($user['name'] ?? '') ?></p>
                     </div>
 
                     <div>
-                        <p class="text-gray-400 text-xs">Email</p>
-                        <p class="font-medium mt-1 break-all"><?= e($user['email'] ?? '') ?></p>
+                        <p class="text-xs text-payvora-muted">Email</p>
+                        <p class="font-medium text-payvora-navy mt-0.5 break-all"><?= e($user['email'] ?? '') ?></p>
                     </div>
 
                     <div>
-                        <p class="text-gray-400 text-xs">Role</p>
-                        <p class="font-medium mt-1">
+                        <p class="text-xs text-payvora-muted">Role</p>
+                        <p class="font-medium text-payvora-navy mt-0.5">
                             <?= e(ucwords(str_replace('_', ' ', $user['role'] ?? ''))) ?>
                         </p>
                     </div>
