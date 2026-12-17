@@ -1,0 +1,416 @@
+
+<?php
+
+require_once __DIR__ . '/../config/app.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/permissions.php';
+
+require_login();
+
+$user = current_user();
+$companyId = (int) ($user['company_id'] ?? 0);
+$runId = (int) ($_GET['id'] ?? 0);
+
+if ($companyId <= 0 || $runId <= 0) {
+    set_flash('error', 'Invalid payroll run.');
+    redirect('payroll/index.php');
+}
+
+// Get payroll run details.
+$stmt = $pdo->prepare("
+    SELECT
+        pr.*,
+        pp.period_name,
+        pp.start_date,
+        pp.end_date,
+        pp.payment_date,
+        pp.country_id,
+        c.name AS country_name,
+        co.company_name
+    FROM payroll_runs pr
+    INNER JOIN payroll_periods pp
+        ON pp.id = pr.payroll_period_id
+    INNER JOIN countries c
+        ON c.id = pp.country_id
+    INNER JOIN companies co
+        ON co.id = pr.company_id
+    WHERE pr.id = ?
+      AND pr.company_id = ?
+    LIMIT 1
+");
+
+$stmt->execute([$runId, $companyId]);
+$run = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$run) {
+    set_flash('error', 'Payroll run not found.');
+    redirect('payroll/index.php');
+}
+
+// Get payroll items.
+$stmt = $pdo->prepare("
+    SELECT
+        pi.id,
+        pi.employee_id,
+        pi.contract_id,
+        pi.basic_salary,
+        pi.total_allowances,
+        pi.total_overtime,
+        pi.total_bonus,
+        pi.gross_pay,
+        pi.taxable_pay,
+        pi.total_employee_deductions,
+        pi.total_employer_contributions,
+        pi.net_pay,
+        pi.status,
+        pi.payment_date,
+        pi.payment_reference,
+        e.employee_number,
+        e.first_name,
+        e.middle_name,
+        e.last_name,
+        e.employment_status
+    FROM payroll_items pi
+    INNER JOIN employees e
+        ON e.id = pi.employee_id
+       AND e.company_id = pi.company_id
+    WHERE pi.payroll_run_id = ?
+      AND pi.company_id = ?
+    ORDER BY e.first_name ASC, e.last_name ASC
+");
+
+$stmt->execute([$runId, $companyId]);
+$payrollItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$pageTitle = 'Payroll Run';
+
+require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/sidebar.php';
+require_once __DIR__ . '/../includes/topbar.php';
+
+$statusClasses = [
+    'draft' => 'bg-gray-100 text-gray-700',
+    'processing' => 'bg-blue-100 text-blue-700',
+    'pending_approval' => 'bg-yellow-100 text-yellow-700',
+    'approved' => 'bg-green-100 text-green-700',
+    'paid' => 'bg-emerald-100 text-emerald-700',
+    'cancelled' => 'bg-red-100 text-red-700',
+];
+
+$statusClass = $statusClasses[$run['status']] ?? 'bg-gray-100 text-gray-700';
+
+$currency = $run['currency_code'];
+$isDraft = $run['status'] === 'draft';
+
+?>
+
+<main class="flex-1 p-6 lg:p-8">
+
+    <div class="max-w-7xl mx-auto">
+
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+
+            <div>
+                <a href="<?= e(app_url('payroll/index.php')) ?>"
+                   class="text-sm text-gray-500 hover:text-gray-800">
+                    Payroll
+                </a>
+
+                <h1 class="text-2xl font-bold text-gray-900 mt-2">
+                    Payroll Run
+                </h1>
+
+                <p class="text-sm text-gray-500 mt-1">
+                    <?= e($run['run_number']) ?>
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium <?= e($statusClass) ?>">
+                    <?= e(ucwords(str_replace('_', ' ', $run['status']))) ?>
+                </span>
+
+                <?php if ($isDraft): ?>
+
+                    <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
+                       class="inline-flex items-center justify-center px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
+                        Add Employees
+                    </a>
+
+                <?php endif; ?>
+
+            </div>
+
+        </div>
+
+        <!-- Payroll Information -->
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+                <p class="text-sm text-gray-500">Company</p>
+                <h3 class="text-lg font-semibold text-gray-900 mt-2">
+                    <?= e($run['company_name']) ?>
+                </h3>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+                <p class="text-sm text-gray-500">Pay Period</p>
+                <h3 class="text-lg font-semibold text-gray-900 mt-2">
+                    <?= e($run['period_name']) ?>
+                </h3>
+                <p class="text-sm text-gray-500 mt-1">
+                    <?= e($run['country_name']) ?>
+                </p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+                <p class="text-sm text-gray-500">Payment Date</p>
+                <h3 class="text-lg font-semibold text-gray-900 mt-2">
+                    <?= e(date('d M Y', strtotime($run['payment_date']))) ?>
+                </h3>
+            </div>
+
+        </div>
+
+        <!-- Payroll Totals -->
+
+        <div class="mb-8">
+
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                Payroll Summary
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Employees</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-2">
+                        <?= number_format((int) $run['total_employees']) ?>
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Gross Pay</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-2">
+                        <?= e($currency) ?>
+                        <?= number_format((float) $run['total_gross_pay'], 2) ?>
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Taxable Pay</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-2">
+                        <?= e($currency) ?>
+                        <?= number_format((float) $run['total_taxable_pay'], 2) ?>
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Employee Deductions</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-2">
+                        <?= e($currency) ?>
+                        <?= number_format((float) $run['total_employee_deductions'], 2) ?>
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Employer Contributions</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-2">
+                        <?= e($currency) ?>
+                        <?= number_format((float) $run['total_employer_contributions'], 2) ?>
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5">
+                    <p class="text-sm text-gray-500">Net Pay</p>
+                    <p class="text-2xl font-bold text-green-700 mt-2">
+                        <?= e($currency) ?>
+                        <?= number_format((float) $run['total_net_pay'], 2) ?>
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Payroll Items -->
+
+        <div class="bg-white rounded-xl border border-gray-200">
+
+            <div class="p-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">
+                        Employee Payroll Items
+                    </h2>
+
+                    <p class="text-sm text-gray-500 mt-1">
+                        Employees included in this payroll run.
+                    </p>
+                </div>
+
+                <?php if ($isDraft): ?>
+
+                    <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
+                       class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        + Add Employees
+                    </a>
+
+                <?php endif; ?>
+
+            </div>
+
+            <?php if (empty($payrollItems)): ?>
+
+                <div class="p-10 text-center">
+
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        No employees added yet
+                    </h3>
+
+                    <p class="text-sm text-gray-500 mt-2 max-w-lg mx-auto">
+                        This payroll run is currently empty. Add employees with valid employment contracts before calculating payroll.
+                    </p>
+
+                    <?php if ($isDraft): ?>
+
+                        <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
+                           class="inline-flex items-center justify-center mt-5 px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
+                            Add Employees
+                        </a>
+
+                    <?php endif; ?>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="overflow-x-auto">
+
+                    <table class="min-w-full divide-y divide-gray-200">
+
+                        <thead class="bg-gray-50">
+
+                            <tr>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
+                                    Employee
+                                </th>
+
+                                <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                    Basic Salary
+                                </th>
+
+                                <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                    Allowances
+                                </th>
+
+                                <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                    Gross Pay
+                                </th>
+
+                                <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                    Deductions
+                                </th>
+
+                                <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                    Net Pay
+                                </th>
+
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
+                                    Status
+                                </th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody class="divide-y divide-gray-200">
+
+                            <?php foreach ($payrollItems as $item): ?>
+
+                                <?php
+                                $employeeName = trim(
+                                    $item['first_name'] . ' ' .
+                                    ($item['middle_name'] ?? '') . ' ' .
+                                    $item['last_name']
+                                );
+                                ?>
+
+                                <tr>
+
+                                    <td class="px-5 py-4">
+
+                                        <p class="text-sm font-medium text-gray-900">
+                                            <?= e($employeeName) ?>
+                                        </p>
+
+                                        <p class="text-xs text-gray-500 mt-1">
+                                            <?= e($item['employee_number']) ?>
+                                        </p>
+
+                                        <?php if ($item['employment_status'] === 'on_leave'): ?>
+                                            <p class="text-xs text-yellow-700 mt-1">
+                                                On Leave, review required
+                                            </p>
+                                        <?php endif; ?>
+
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm text-right">
+                                        <?= e($currency) ?>
+                                        <?= number_format((float) $item['basic_salary'], 2) ?>
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm text-right">
+                                        <?= e($currency) ?>
+                                        <?= number_format((float) $item['total_allowances'], 2) ?>
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm text-right">
+                                        <?= e($currency) ?>
+                                        <?= number_format((float) $item['gross_pay'], 2) ?>
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm text-right">
+                                        <?= e($currency) ?>
+                                        <?= number_format((float) $item['total_employee_deductions'], 2) ?>
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm font-semibold text-right">
+                                        <?= e($currency) ?>
+                                        <?= number_format((float) $item['net_pay'], 2) ?>
+                                    </td>
+
+                                    <td class="px-5 py-4 text-sm">
+                                        <?= e(ucfirst($item['status'])) ?>
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+        <div class="mt-6">
+            <a href="<?= e(app_url('payroll/index.php')) ?>"
+               class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
+                Back to Payroll
+            </a>
+        </div>
+
+    </div>
+
+</main>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
