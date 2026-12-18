@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/permissions.php';
+require_once __DIR__ . '/../includes/csrf.php';
 
 require_login();
 
@@ -104,15 +105,25 @@ $statusClass = $statusClasses[$run['status']] ?? 'bg-gray-100 text-gray-700';
 $currency = $run['currency_code'];
 $isDraft = $run['status'] === 'draft';
 
+$canManagePayroll = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager',
+    'payroll_manager'
+]);
+
 ?>
 
 <main class="flex-1 p-6 lg:p-8">
 
     <div class="max-w-7xl mx-auto">
 
+        <!-- Page Header -->
+
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
 
             <div>
+
                 <a href="<?= e(app_url('payroll/index.php')) ?>"
                    class="text-sm text-gray-500 hover:text-gray-800">
                     Payroll
@@ -125,6 +136,7 @@ $isDraft = $run['status'] === 'draft';
                 <p class="text-sm text-gray-500 mt-1">
                     <?= e($run['run_number']) ?>
                 </p>
+
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -140,6 +152,27 @@ $isDraft = $run['status'] === 'draft';
                         Add Employees
                     </a>
 
+                    <?php if ($canManagePayroll && !empty($payrollItems)): ?>
+
+                        <form method="POST"
+                              action="<?= e(app_url('payroll/calculate.php')) ?>"
+                              onsubmit="return confirm('Calculate or recalculate payroll for all employees in this run?');">
+
+                            <?= csrf_field() ?>
+
+                            <input type="hidden"
+                                   name="run_id"
+                                   value="<?= $runId ?>">
+
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center px-5 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
+                                Calculate Payroll
+                            </button>
+
+                        </form>
+
+                    <?php endif; ?>
+
                 <?php endif; ?>
 
             </div>
@@ -151,32 +184,54 @@ $isDraft = $run['status'] === 'draft';
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
 
             <div class="bg-white rounded-xl border border-gray-200 p-5">
-                <p class="text-sm text-gray-500">Company</p>
+
+                <p class="text-sm text-gray-500">
+                    Company
+                </p>
+
                 <h3 class="text-lg font-semibold text-gray-900 mt-2">
                     <?= e($run['company_name']) ?>
                 </h3>
+
             </div>
 
             <div class="bg-white rounded-xl border border-gray-200 p-5">
-                <p class="text-sm text-gray-500">Pay Period</p>
+
+                <p class="text-sm text-gray-500">
+                    Pay Period
+                </p>
+
                 <h3 class="text-lg font-semibold text-gray-900 mt-2">
                     <?= e($run['period_name']) ?>
                 </h3>
+
                 <p class="text-sm text-gray-500 mt-1">
                     <?= e($run['country_name']) ?>
                 </p>
+
+                <p class="text-xs text-gray-500 mt-2">
+                    <?= e(date('d M Y', strtotime($run['start_date']))) ?>
+                    to
+                    <?= e(date('d M Y', strtotime($run['end_date']))) ?>
+                </p>
+
             </div>
 
             <div class="bg-white rounded-xl border border-gray-200 p-5">
-                <p class="text-sm text-gray-500">Payment Date</p>
+
+                <p class="text-sm text-gray-500">
+                    Payment Date
+                </p>
+
                 <h3 class="text-lg font-semibold text-gray-900 mt-2">
                     <?= e(date('d M Y', strtotime($run['payment_date']))) ?>
                 </h3>
+
             </div>
 
         </div>
 
-        <!-- Payroll Totals -->
+        <!-- Payroll Summary -->
 
         <div class="mb-8">
 
@@ -187,63 +242,94 @@ $isDraft = $run['status'] === 'draft';
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Employees</p>
+
+                    <p class="text-sm text-gray-500">
+                        Employees
+                    </p>
+
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= number_format((int) $run['total_employees']) ?>
                     </p>
+
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Gross Pay</p>
+
+                    <p class="text-sm text-gray-500">
+                        Gross Pay
+                    </p>
+
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_gross_pay'], 2) ?>
                     </p>
+
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Taxable Pay</p>
+
+                    <p class="text-sm text-gray-500">
+                        Taxable Pay
+                    </p>
+
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_taxable_pay'], 2) ?>
                     </p>
+
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Employee Deductions</p>
+
+                    <p class="text-sm text-gray-500">
+                        Employee Deductions
+                    </p>
+
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_employee_deductions'], 2) ?>
                     </p>
+
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Employer Contributions</p>
+
+                    <p class="text-sm text-gray-500">
+                        Employer Contributions
+                    </p>
+
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_employer_contributions'], 2) ?>
                     </p>
+
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-                    <p class="text-sm text-gray-500">Net Pay</p>
+
+                    <p class="text-sm text-gray-500">
+                        Net Pay
+                    </p>
+
                     <p class="text-2xl font-bold text-green-700 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_net_pay'], 2) ?>
                     </p>
+
                 </div>
 
             </div>
 
         </div>
 
-        <!-- Payroll Items -->
+        <!-- Employee Payroll Items -->
 
         <div class="bg-white rounded-xl border border-gray-200">
 
             <div class="p-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
                 <div>
+
                     <h2 class="text-lg font-semibold text-gray-900">
                         Employee Payroll Items
                     </h2>
@@ -251,6 +337,7 @@ $isDraft = $run['status'] === 'draft';
                     <p class="text-sm text-gray-500 mt-1">
                         Employees included in this payroll run.
                     </p>
+
                 </div>
 
                 <?php if ($isDraft): ?>
@@ -296,6 +383,7 @@ $isDraft = $run['status'] === 'draft';
                         <thead class="bg-gray-50">
 
                             <tr>
+
                                 <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
                                     Employee
                                 </th>
@@ -323,6 +411,7 @@ $isDraft = $run['status'] === 'draft';
                                 <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
                                     Status
                                 </th>
+
                             </tr>
 
                         </thead>
@@ -332,11 +421,13 @@ $isDraft = $run['status'] === 'draft';
                             <?php foreach ($payrollItems as $item): ?>
 
                                 <?php
+
                                 $employeeName = trim(
                                     $item['first_name'] . ' ' .
                                     ($item['middle_name'] ?? '') . ' ' .
                                     $item['last_name']
                                 );
+
                                 ?>
 
                                 <tr>
@@ -352,40 +443,56 @@ $isDraft = $run['status'] === 'draft';
                                         </p>
 
                                         <?php if ($item['employment_status'] === 'on_leave'): ?>
+
                                             <p class="text-xs text-yellow-700 mt-1">
-                                                On Leave, review required
+                                                On Leave, check leave records and pay treatment.
                                             </p>
+
                                         <?php endif; ?>
 
                                     </td>
 
-                                    <td class="px-5 py-4 text-sm text-right">
+                                    <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
+
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['basic_salary'], 2) ?>
+
                                     </td>
 
-                                    <td class="px-5 py-4 text-sm text-right">
+                                    <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
+
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['total_allowances'], 2) ?>
+
                                     </td>
 
-                                    <td class="px-5 py-4 text-sm text-right">
+                                    <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
+
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['gross_pay'], 2) ?>
+
                                     </td>
 
-                                    <td class="px-5 py-4 text-sm text-right">
+                                    <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
+
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['total_employee_deductions'], 2) ?>
+
                                     </td>
 
-                                    <td class="px-5 py-4 text-sm font-semibold text-right">
+                                    <td class="px-5 py-4 text-sm font-semibold text-right whitespace-nowrap">
+
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['net_pay'], 2) ?>
+
                                     </td>
 
                                     <td class="px-5 py-4 text-sm">
-                                        <?= e(ucfirst($item['status'])) ?>
+
+                                        <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium <?= e($statusClasses[$item['status']] ?? 'bg-gray-100 text-gray-700') ?>">
+                                            <?= e(ucwords(str_replace('_', ' ', $item['status']))) ?>
+                                        </span>
+
                                     </td>
 
                                 </tr>
@@ -402,11 +509,15 @@ $isDraft = $run['status'] === 'draft';
 
         </div>
 
+        <!-- Back Button -->
+
         <div class="mt-6">
+
             <a href="<?= e(app_url('payroll/index.php')) ?>"
                class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
                 Back to Payroll
             </a>
+
         </div>
 
     </div>

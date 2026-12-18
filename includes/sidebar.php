@@ -1,26 +1,34 @@
+
 <?php
 
 $currentPage = basename($_SERVER['PHP_SELF']);
 $currentDirectory = basename(dirname($_SERVER['PHP_SELF']));
 
-// Gmail-inspired pill states
 $activeClass = 'bg-payvora-light text-payvora-primary font-semibold';
 $inactiveClass = 'text-payvora-navy hover:bg-black/5';
 
-// [path, icon, label, is active]
 $sections = [
     'Workspace' => [
-        ['company/dashboard.php', 'layout-dashboard',   'Dashboard',        $currentPage === 'dashboard.php'],
-        ['employees/index.php',   'users',              'Employees',        $currentDirectory === 'employees'],
-        ['payroll/index.php',     'wallet',             'Payroll',          $currentDirectory === 'payroll'],
-        ['departments/index.php', 'building-2',         'Departments',      $currentDirectory === 'departments'],
-        ['positions/index.php',   'briefcase-business', 'Job Positions',    $currentDirectory === 'positions'],
-        ['attendance/index.php',  'clock',              'Attendance',       $currentDirectory === 'attendance'],
-        ['leave/index.php',       'calendar-days',      'Leave Management', $currentDirectory === 'leave'],
+        ['company/dashboard.php', 'layout-dashboard', 'Dashboard', $currentPage === 'dashboard.php' && $currentDirectory === 'company'],
+        ['employees/index.php', 'users', 'Employees', $currentDirectory === 'employees'],
+        ['departments/index.php', 'building-2', 'Departments', $currentDirectory === 'departments'],
+        ['positions/index.php', 'briefcase-business', 'Job Positions', $currentDirectory === 'positions'],
+        ['attendance/index.php', 'clock', 'Attendance', $currentDirectory === 'attendance'],
+        ['leave/index.php', 'calendar-days', 'Leave Management', $currentDirectory === 'leave'],
     ],
+
+    'Payroll' => [
+        ['payroll/index.php', 'wallet', 'Payroll Overview', $currentDirectory === 'payroll' && $currentPage === 'index.php'],
+        ['payroll/runs/index.php', 'clipboard-list', 'Payroll Runs', $currentPage === 'index.php' && $currentDirectory === 'runs'],
+        ['payroll/periods/index.php', 'calendar-days', 'Pay Periods', $currentDirectory === 'periods'],
+        ['payroll/settings.php', 'settings', 'Payroll Settings', $currentDirectory === 'payroll' && $currentPage === 'settings.php'],
+        ['payroll/components/index.php', 'layers', 'Salary Components', $currentDirectory === 'components'],
+        ['payroll/statutory-rules/index.php', 'landmark', 'Statutory Rules', $currentDirectory === 'statutory-rules'],
+    ],
+
     'Management' => [
-        ['reports/index.php',     'chart-no-axes-combined', 'Reports',  $currentDirectory === 'reports'],
-        ['settings/index.php',    'settings',               'Settings', $currentDirectory === 'settings'],
+        ['reports/index.php', 'chart-no-axes-combined', 'Reports', $currentDirectory === 'reports'],
+        ['settings/index.php', 'sliders-horizontal', 'Company Settings', $currentDirectory === 'settings'],
     ],
 ];
 
@@ -44,38 +52,63 @@ $sections = [
     </a>
 
     <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto pr-3 pb-3 space-y-4">
-        <?php foreach ($sections as $heading => $links): ?>
-            <div>
-                <p class="pl-6 mb-1 text-xs font-medium text-payvora-muted"><?= e($heading) ?></p>
+    <nav class="flex-1 overflow-y-auto pr-3 pb-3 space-y-5">
 
-                <?php foreach ($links as [$path, $icon, $label, $active]): ?>
-                    <a href="<?= app_url($path) ?>" <?= $active ? 'aria-current="page"' : '' ?>
-                       class="flex items-center gap-4 h-9 pl-6 pr-3 rounded-r-full text-sm transition-colors <?= $active ? $activeClass : $inactiveClass ?>">
-                        <i data-lucide="<?= e($icon) ?>" class="w-[18px] h-[18px] shrink-0"></i>
-                        <?= e($label) ?>
-                    </a>
-                <?php endforeach; ?>
+        <?php foreach ($sections as $heading => $links): ?>
+
+            <div>
+                <p class="pl-6 mb-2 text-xs font-semibold uppercase tracking-wider text-payvora-muted">
+                    <?= e($heading) ?>
+                </p>
+
+                <div class="space-y-1">
+                    <?php foreach ($links as [$path, $icon, $label, $active]): ?>
+
+                        <a href="<?= app_url($path) ?>"
+                           <?= $active ? 'aria-current="page"' : '' ?>
+                           class="flex items-center gap-4 h-10 pl-6 pr-3 rounded-r-full text-sm transition-colors <?= $active ? $activeClass : $inactiveClass ?>">
+
+                            <i data-lucide="<?= e($icon) ?>" class="w-[18px] h-[18px] shrink-0"></i>
+
+                            <span><?= e($label) ?></span>
+
+                        </a>
+
+                    <?php endforeach; ?>
+                </div>
             </div>
+
         <?php endforeach; ?>
+
     </nav>
 
     <!-- Account -->
     <div class="p-3 shrink-0">
         <div class="bg-white rounded-2xl p-2 flex items-center gap-3">
+
             <div class="w-9 h-9 shrink-0 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center font-medium text-sm">
                 <?= e(mb_strtoupper(mb_substr($user['name'] ?? 'U', 0, 1))) ?>
             </div>
 
             <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium text-payvora-navy truncate"><?= e($user['name'] ?? 'User') ?></p>
-                <p class="text-xs text-payvora-muted truncate"><?= e(ucwords(str_replace('_', ' ', $user['role'] ?? 'Employee'))) ?></p>
+                <p class="text-sm font-medium text-payvora-navy truncate">
+                    <?= e($user['name'] ?? 'User') ?>
+                </p>
+
+                <p class="text-xs text-payvora-muted truncate">
+                    <?= e(ucwords(str_replace('_', ' ', $user['role'] ?? 'Employee'))) ?>
+                </p>
             </div>
 
-            <a href="<?= app_url('logout.php') ?>" aria-label="Sign out" title="Sign out"
+            <a href="<?= app_url('logout.php') ?>"
+               aria-label="Sign out"
+               title="Sign out"
                class="p-2 rounded-full text-payvora-muted hover:bg-black/5 hover:text-payvora-navy">
+
                 <i data-lucide="log-out" class="w-[18px] h-[18px]"></i>
+
             </a>
+
         </div>
     </div>
 
