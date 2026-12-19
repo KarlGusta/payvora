@@ -14,7 +14,13 @@ $sections = [
         ['departments/index.php', 'building-2', 'Departments', $currentDirectory === 'departments'],
         ['positions/index.php', 'briefcase-business', 'Job Positions', $currentDirectory === 'positions'],
         ['attendance/index.php', 'clock', 'Attendance', $currentDirectory === 'attendance'],
-        ['leave/index.php', 'calendar-days', 'Leave Management', $currentDirectory === 'leave'],
+
+        // Leave Management
+        ['leave/index.php', 'calendar-days', 'Leave Management', $currentDirectory === 'leave' && in_array($currentPage, ['index.php', 'create-type.php', 'edit-type.php'])],
+        ['leave/apply.php', 'calendar-plus', 'Apply for Leave', $currentDirectory === 'leave' && $currentPage === 'apply.php'],
+        ['leave/requests.php', 'clipboard-list', 'Leave Requests', $currentDirectory === 'leave' && in_array($currentPage, ['requests.php', 'view-request.php'])],
+        ['leave/balances.php', 'calendar-check', 'Leave Balances', $currentDirectory === 'leave' && in_array($currentPage, ['balances.php', 'adjust-balance.php'])],
+        ['leave/adjustment-history.php', 'history', 'Adjustment History', $currentDirectory === 'leave' && $currentPage === 'adjustment-history.php'],
     ],
 
     'Payroll' => [
