@@ -7,38 +7,94 @@ $currentDirectory = basename(dirname($_SERVER['PHP_SELF']));
 $activeClass = 'bg-payvora-light text-payvora-primary font-semibold';
 $inactiveClass = 'text-payvora-navy hover:bg-black/5';
 
-$sections = [
-    'Workspace' => [
-        ['company/dashboard.php', 'layout-dashboard', 'Dashboard', $currentPage === 'dashboard.php' && $currentDirectory === 'company'],
-        ['employees/index.php', 'users', 'Employees', $currentDirectory === 'employees'],
-        ['departments/index.php', 'building-2', 'Departments', $currentDirectory === 'departments'],
-        ['positions/index.php', 'briefcase-business', 'Job Positions', $currentDirectory === 'positions'],
-        ['attendance/index.php', 'clock', 'Attendance', $currentDirectory === 'attendance'],
+$user = current_user();
+$userRole = $user['role'] ?? 'employee';
 
-        // Leave Management
-        ['leave/index.php', 'calendar-days', 'Leave Management', $currentDirectory === 'leave' && in_array($currentPage, ['index.php', 'create-type.php', 'edit-type.php'])],
-        ['leave/apply.php', 'calendar-plus', 'Apply for Leave', $currentDirectory === 'leave' && $currentPage === 'apply.php'],
-        ['leave/requests.php', 'clipboard-list', 'Leave Requests', $currentDirectory === 'leave' && in_array($currentPage, ['requests.php', 'view-request.php', 'cancel-request.php'])],
-        ['leave/balances.php', 'calendar-check', 'Leave Balances', $currentDirectory === 'leave' && in_array($currentPage, ['balances.php', 'adjust-balance.php'])],
-        ['leave/calendar.php', 'calendar-range', 'Leave Calendar', $currentDirectory === 'leave' && $currentPage === 'calendar.php'],
-        ['leave/adjustment-history.php', 'history', 'Adjustment History', $currentDirectory === 'leave' && $currentPage === 'adjustment-history.php'],
-        ['leave/carry-forward.php', 'calendar-arrow-right', 'Leave Carry Forward', $currentDirectory === 'leave' && $currentPage === 'carry-forward.php'],
-    ],
+$isEmployee = $userRole === 'employee';
 
-    'Payroll' => [
-        ['payroll/index.php', 'wallet', 'Payroll Overview', $currentDirectory === 'payroll' && $currentPage === 'index.php'],
-        ['payroll/runs/index.php', 'clipboard-list', 'Payroll Runs', $currentPage === 'index.php' && $currentDirectory === 'runs'],
-        ['payroll/periods/index.php', 'calendar-days', 'Pay Periods', $currentDirectory === 'periods'],
-        ['payroll/settings.php', 'settings', 'Payroll Settings', $currentDirectory === 'payroll' && $currentPage === 'settings.php'],
-        ['payroll/components/index.php', 'layers', 'Salary Components', $currentDirectory === 'components'],
-        ['payroll/statutory-rules/index.php', 'landmark', 'Statutory Rules', $currentDirectory === 'statutory-rules'],
-    ],
+$canManageEmployees = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager'
+]);
 
-    'Management' => [
-        ['reports/index.php', 'chart-no-axes-combined', 'Reports', $currentDirectory === 'reports'],
-        ['settings/index.php', 'sliders-horizontal', 'Company Settings', $currentDirectory === 'settings'],
-    ],
-];
+$canManagePayroll = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager',
+    'payroll_manager'
+]);
+
+$sections = [];
+
+if ($isEmployee) {
+
+    $sections = [
+
+        'Workspace' => [
+            ['company/dashboard.php', 'layout-dashboard', 'Dashboard', $currentPage === 'dashboard.php' && $currentDirectory === 'company'],
+            ['employees/profile.php', 'user-round', 'My Profile', $currentDirectory === 'employees' && $currentPage === 'profile.php'],
+            ['attendance/my-attendance.php', 'clock', 'My Attendance', $currentDirectory === 'attendance'],
+            ['leave/apply.php', 'calendar-plus', 'Apply for Leave', $currentDirectory === 'leave' && $currentPage === 'apply.php'],
+            ['leave/requests.php', 'clipboard-list', 'My Leave Requests', $currentDirectory === 'leave' && in_array($currentPage, ['requests.php', 'view-request.php', 'cancel-request.php'])],
+            ['leave/balances.php', 'calendar-check', 'My Leave Balances', $currentDirectory === 'leave' && in_array($currentPage, ['balances.php', 'adjust-balance.php'])],
+            ['leave/calendar.php', 'calendar-range', 'Leave Calendar', $currentDirectory === 'leave' && $currentPage === 'calendar.php'],
+            ['payroll/my-payslips.php', 'wallet', 'My Payslips', $currentDirectory === 'payroll' && $currentPage === 'my-payslips.php'],
+        ],
+
+    ];
+
+} else {
+
+    $sections = [
+
+        'Workspace' => [
+            ['company/dashboard.php', 'layout-dashboard', 'Dashboard', $currentPage === 'dashboard.php' && $currentDirectory === 'company'],
+        ],
+
+    ];
+
+    if ($canManageEmployees) {
+
+        $sections['Workspace'][] = ['employees/index.php', 'users', 'Employees', $currentDirectory === 'employees'];
+        $sections['Workspace'][] = ['departments/index.php', 'building-2', 'Departments', $currentDirectory === 'departments'];
+        $sections['Workspace'][] = ['positions/index.php', 'briefcase-business', 'Job Positions', $currentDirectory === 'positions'];
+        $sections['Workspace'][] = ['attendance/index.php', 'clock', 'Attendance', $currentDirectory === 'attendance'];
+
+        $sections['Workspace'][] = ['leave/index.php', 'calendar-days', 'Leave Management', $currentDirectory === 'leave' && in_array($currentPage, ['index.php', 'create-type.php', 'edit-type.php'])];
+        $sections['Workspace'][] = ['leave/apply.php', 'calendar-plus', 'Apply for Leave', $currentDirectory === 'leave' && $currentPage === 'apply.php'];
+        $sections['Workspace'][] = ['leave/requests.php', 'clipboard-list', 'Leave Requests', $currentDirectory === 'leave' && in_array($currentPage, ['requests.php', 'view-request.php', 'cancel-request.php'])];
+        $sections['Workspace'][] = ['leave/balances.php', 'calendar-check', 'Leave Balances', $currentDirectory === 'leave' && in_array($currentPage, ['balances.php', 'adjust-balance.php'])];
+        $sections['Workspace'][] = ['leave/calendar.php', 'calendar-range', 'Leave Calendar', $currentDirectory === 'leave' && $currentPage === 'calendar.php'];
+        $sections['Workspace'][] = ['leave/adjustment-history.php', 'history', 'Adjustment History', $currentDirectory === 'leave' && $currentPage === 'adjustment-history.php'];
+        $sections['Workspace'][] = ['leave/carry-forward.php', 'calendar-arrow-right', 'Leave Carry Forward', $currentDirectory === 'leave' && $currentPage === 'carry-forward.php'];
+
+    }
+
+    if ($canManagePayroll) {
+
+        $sections['Payroll'] = [
+            ['payroll/index.php', 'wallet', 'Payroll Overview', $currentDirectory === 'payroll' && $currentPage === 'index.php'],
+            ['payroll/runs/index.php', 'clipboard-list', 'Payroll Runs', $currentPage === 'index.php' && $currentDirectory === 'runs'],
+            ['payroll/periods/index.php', 'calendar-days', 'Pay Periods', $currentDirectory === 'periods'],
+            ['payroll/settings.php', 'settings', 'Payroll Settings', $currentDirectory === 'payroll' && $currentPage === 'settings.php'],
+            ['payroll/components/index.php', 'layers', 'Salary Components', $currentDirectory === 'components'],
+            ['payroll/statutory-rules/index.php', 'landmark', 'Statutory Rules', $currentDirectory === 'statutory-rules'],
+        ];
+
+    }
+
+    $sections['Management'] = [];
+
+    if (has_role(['platform_admin', 'company_admin', 'hr_manager'])) {
+        $sections['Management'][] = ['reports/index.php', 'chart-no-axes-combined', 'Reports', $currentDirectory === 'reports'];
+    }
+
+    if (has_role(['platform_admin', 'company_admin'])) {
+        $sections['Management'][] = ['settings/index.php', 'sliders-horizontal', 'Company Settings', $currentDirectory === 'settings'];
+    }
+
+}
 
 ?>
 
@@ -46,45 +102,59 @@ $sections = [
 
     <!-- Logo -->
     <div class="h-[72px] shrink-0 flex items-center px-5">
-        <a href="<?= app_url('company/dashboard.php') ?>" class="flex items-center gap-3">
+        <a href="<?= e(app_url('company/dashboard.php')) ?>" class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-payvora-primary text-white flex items-center justify-center font-semibold text-lg">P</div>
             <span class="text-xl font-semibold tracking-tight text-payvora-navy">payvora</span>
         </a>
     </div>
 
     <!-- Primary action -->
-    <a href="<?= app_url('employees/create.php') ?>"
-       class="ml-3 mb-4 self-start shrink-0 inline-flex items-center gap-3 h-14 px-6 rounded-2xl bg-payvora-primary text-white text-sm font-medium shadow-md hover:shadow-lg transition-shadow">
-        <i data-lucide="user-plus" class="w-5 h-5"></i>
-        Add employee
-    </a>
+    <?php if ($canManageEmployees && !$isEmployee): ?>
+
+        <a href="<?= e(app_url('employees/create.php')) ?>"
+           class="ml-3 mb-4 self-start shrink-0 inline-flex items-center gap-3 h-14 px-6 rounded-2xl bg-payvora-primary text-white text-sm font-medium shadow-md hover:shadow-lg transition-shadow">
+
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+            Add employee
+
+        </a>
+
+    <?php endif; ?>
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto pr-3 pb-3 space-y-5">
 
         <?php foreach ($sections as $heading => $links): ?>
 
-            <div>
-                <p class="pl-6 mb-2 text-xs font-semibold uppercase tracking-wider text-payvora-muted">
-                    <?= e($heading) ?>
-                </p>
+            <?php if (!empty($links)): ?>
 
-                <div class="space-y-1">
-                    <?php foreach ($links as [$path, $icon, $label, $active]): ?>
+                <div>
 
-                        <a href="<?= app_url($path) ?>"
-                           <?= $active ? 'aria-current="page"' : '' ?>
-                           class="flex items-center gap-4 h-10 pl-6 pr-3 rounded-r-full text-sm transition-colors <?= $active ? $activeClass : $inactiveClass ?>">
+                    <p class="pl-6 mb-2 text-xs font-semibold uppercase tracking-wider text-payvora-muted">
+                        <?= e($heading) ?>
+                    </p>
 
-                            <i data-lucide="<?= e($icon) ?>" class="w-[18px] h-[18px] shrink-0"></i>
+                    <div class="space-y-1">
 
-                            <span><?= e($label) ?></span>
+                        <?php foreach ($links as [$path, $icon, $label, $active]): ?>
 
-                        </a>
+                            <a href="<?= e(app_url($path)) ?>"
+                               <?= $active ? 'aria-current="page"' : '' ?>
+                               class="flex items-center gap-4 h-10 pl-6 pr-3 rounded-r-full text-sm transition-colors <?= $active ? $activeClass : $inactiveClass ?>">
 
-                    <?php endforeach; ?>
+                                <i data-lucide="<?= e($icon) ?>" class="w-[18px] h-[18px] shrink-0"></i>
+
+                                <span><?= e($label) ?></span>
+
+                            </a>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
                 </div>
-            </div>
+
+            <?php endif; ?>
 
         <?php endforeach; ?>
 
@@ -92,6 +162,7 @@ $sections = [
 
     <!-- Account -->
     <div class="p-3 shrink-0">
+
         <div class="bg-white rounded-2xl p-2 flex items-center gap-3">
 
             <div class="w-9 h-9 shrink-0 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center font-medium text-sm">
@@ -99,16 +170,18 @@ $sections = [
             </div>
 
             <div class="min-w-0 flex-1">
+
                 <p class="text-sm font-medium text-payvora-navy truncate">
                     <?= e($user['name'] ?? 'User') ?>
                 </p>
 
                 <p class="text-xs text-payvora-muted truncate">
-                    <?= e(ucwords(str_replace('_', ' ', $user['role'] ?? 'Employee'))) ?>
+                    <?= e(ucwords(str_replace('_', ' ', $userRole))) ?>
                 </p>
+
             </div>
 
-            <a href="<?= app_url('logout.php') ?>"
+            <a href="<?= e(app_url('logout.php')) ?>"
                aria-label="Sign out"
                title="Sign out"
                class="p-2 rounded-full text-payvora-muted hover:bg-black/5 hover:text-payvora-navy">
@@ -118,6 +191,7 @@ $sections = [
             </a>
 
         </div>
+
     </div>
 
 </aside>
