@@ -8,18 +8,30 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/permissions.php';
 require_once __DIR__ . '/../includes/csrf.php';
 
-require_login();
+require_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager',
+    'payroll_manager'
+]);
 
 $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);
+$userId = (int) ($user['id'] ?? 0);
 $runId = (int) ($_GET['id'] ?? $_POST['run_id'] ?? 0);
 
 if ($companyId <= 0 || $runId <= 0) {
     set_flash('error', 'Invalid payroll run.');
-    redirect('payroll/index.php');
+    header('Location: ' . app_url('payroll/index.php'));
+    exit;
 }
 
-// Get payroll run and period.
+/*
+|--------------------------------------------------------------------------
+| Load payroll run and period
+|--------------------------------------------------------------------------
+*/
+
 $stmt = $pdo->prepare("
     SELECT
         pr.id,
@@ -42,23 +54,38 @@ $stmt = $pdo->prepare("
     LIMIT 1
 ");
 
-$stmt->execute([$runId, $companyId]);
+$stmt->execute([
+    $runId,
+    $companyId
+]);
+
 $run = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$run) {
     set_flash('error', 'Payroll run not found.');
-    redirect('payroll/index.php');
+    header('Location: ' . app_url('payroll/index.php'));
+    exit;
 }
 
 if ($run['run_status'] !== 'draft') {
-    set_flash('error', 'Employees can only be added to draft payroll runs.');
-    redirect('payroll/run.php?id=' . $runId);
+    set_flash(
+        'error',
+        'Employees can only be added to draft payroll runs.'
+    );
+
+    header('Location: ' . app_url('payroll/run.php?id=' . $runId));
+    exit;
 }
 
 $errors = [];
 $successCount = 0;
 
-// Add selected employees.
+/*
+|--------------------------------------------------------------------------
+| Add selected employees
+|--------------------------------------------------------------------------
+*/
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     verify_csrf();
@@ -75,16 +102,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->beginTransaction();
 
+            /*
+             * Lock the payroll run.
+             */
+
+            $stmt = $pdo->prepare("
+                SELECT
+                    pr.id,
+                    pr.status AS run_status,
+                    pr.currency_code,
+                    pp.period_name,
+                    pp.start_date,
+                    pp.end_date,
+                    pp.country_id,
+                    pp.payment_date
+                FROM payroll_runs pr
+                INNER JOIN payroll_periods pp
+                    ON pp.id = pr.payroll_period_id
+                WHERE pr.id = ?
+                  AND pr.company_id = ?
+                LIMIT 1
+                FOR UPDATE
+            ");
+
+            $stmt->execute([
+                $runId,
+                $companyId
+            ]);
+
+            $lockedRun = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$lockedRun) {
+                throw new RuntimeException(
+                    'Payroll run not found.'
+                );
+            }
+
+            if ($lockedRun['run_status'] !== 'draft') {
+                throw new RuntimeException(
+                    'This payroll run is locked. Employees can only be added to draft payroll runs.'
+                );
+            }
+
+            $run = array_merge($run, $lockedRun);
+
+            /*
+             * Process selected employees.
+             */
+
             foreach ($selectedEmployees as $selectedId) {
 
-                $employeeId = (int) $selectedId;
+                $employeeId = filter_var(
+                    $selectedId,
+                    FILTER_VALIDATE_INT
+                );
 
-                if ($employeeId <= 0) {
+                if (!$employeeId || $employeeId <= 0) {
                     continue;
                 }
 
-                // Find an employee and a valid contract.
-                // Employees on leave are allowed, but require review.
+                /*
+                 * Find employee with a valid contract.
+                 */
+
                 $stmt = $pdo->prepare("
                     SELECT
                         e.id AS employee_id,
@@ -127,7 +207,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
 
-                // Prevent duplicate employee entries.
+                /*
+                 * Prevent duplicate employee entries.
+                 */
+
                 $stmt = $pdo->prepare("
                     SELECT id
                     FROM payroll_items
@@ -147,8 +230,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
 
-                // Create a draft payroll item using contract salary.
-                // Actual payable salary and deductions are calculated later.
+                /*
+                 * Create draft payroll item.
+                 */
+
                 $stmt = $pdo->prepare("
                     INSERT INTO payroll_items (
                         company_id,
@@ -185,10 +270,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $run['payment_date']
                 ]);
 
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException(
+                        'An employee could not be added to the payroll.'
+                    );
+                }
+
                 $successCount++;
             }
 
-            // Update payroll employee count.
+            /*
+             * Update payroll employee count.
+             */
+
             $stmt = $pdo->prepare("
                 UPDATE payroll_runs
                 SET total_employees = (
@@ -196,9 +290,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     FROM payroll_items
                     WHERE payroll_run_id = ?
                       AND company_id = ?
-                )
+                ),
+                updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
                   AND company_id = ?
+                  AND status = 'draft'
             ");
 
             $stmt->execute([
@@ -207,6 +303,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $runId,
                 $companyId
             ]);
+
+            /*
+             * Commit transaction.
+             */
 
             $pdo->commit();
 
@@ -225,13 +325,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            redirect('payroll/run.php?id=' . $runId);
+            /*
+             * Correct application redirect.
+             */
+
+            header(
+                'Location: ' . app_url('payroll/run.php?id=' . $runId)
+            );
+            exit;
 
         } catch (Throwable $e) {
 
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+
+            error_log(
+                'Add payroll employees error: ' . $e->getMessage()
+            );
 
             if (APP_DEBUG) {
                 $errors[] = 'Error: ' . $e->getMessage();
@@ -242,7 +353,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Get employees and their valid contracts.
+/*
+|--------------------------------------------------------------------------
+| Reload payroll run status
+|--------------------------------------------------------------------------
+*/
+
+$stmt = $pdo->prepare("
+    SELECT status
+    FROM payroll_runs
+    WHERE id = ?
+      AND company_id = ?
+    LIMIT 1
+");
+
+$stmt->execute([
+    $runId,
+    $companyId
+]);
+
+$currentRunStatus = $stmt->fetchColumn();
+
+if ($currentRunStatus !== 'draft') {
+
+    set_flash(
+        'error',
+        'This payroll run is locked. Employees can only be added to draft payroll runs.'
+    );
+
+    header('Location: ' . app_url('payroll/run.php?id=' . $runId));
+    exit;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Get employees and valid contracts
+|--------------------------------------------------------------------------
+*/
+
 $stmt = $pdo->prepare("
     SELECT
         e.id,
@@ -303,7 +451,12 @@ $stmt->execute([
 
 $employees = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get employees already added.
+/*
+|--------------------------------------------------------------------------
+| Get employees already added
+|--------------------------------------------------------------------------
+*/
+
 $stmt = $pdo->prepare("
     SELECT employee_id
     FROM payroll_items
@@ -311,7 +464,10 @@ $stmt = $pdo->prepare("
       AND company_id = ?
 ");
 
-$stmt->execute([$runId, $companyId]);
+$stmt->execute([
+    $runId,
+    $companyId
+]);
 
 $addedEmployeeIds = array_map(
     'intval',
@@ -393,7 +549,11 @@ require_once __DIR__ . '/../includes/topbar.php';
 
             <?= csrf_field() ?>
 
-            <input type="hidden" name="run_id" value="<?= $runId ?>">
+            <input
+                type="hidden"
+                name="run_id"
+                value="<?= $runId ?>"
+            >
 
             <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
 
@@ -479,9 +639,9 @@ require_once __DIR__ . '/../includes/topbar.php';
 
                                     $hasContract = !empty($employee['contract_id']);
 
-                                    $isActive = $employee['employment_status'] === 'active';
-
-                                    $isOnLeave = $employee['employment_status'] === 'on_leave';
+                                    $isOnLeave = (
+                                        $employee['employment_status'] === 'on_leave'
+                                    );
 
                                     $canAdd = $hasContract && !$alreadyAdded;
 
@@ -529,9 +689,11 @@ require_once __DIR__ . '/../includes/topbar.php';
                                             </p>
 
                                             <?php if (!empty($employee['work_email'])): ?>
+
                                                 <p class="text-xs text-gray-500 mt-1">
                                                     <?= e($employee['work_email']) ?>
                                                 </p>
+
                                             <?php endif; ?>
 
                                         </td>

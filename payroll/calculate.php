@@ -19,13 +19,17 @@ $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);
 $runId = (int) ($_POST['run_id'] ?? 0);
 
+$runUrl = app_url('payroll/run.php?id=' . $runId);
+
 if ($companyId <= 0 || $runId <= 0) {
     set_flash('error', 'Invalid payroll run.');
-    redirect('payroll/index.php');
+    header('Location: ' . app_url('payroll/index.php'));
+    exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('payroll/run.php?id=' . $runId);
+    header('Location: ' . $runUrl);
+    exit;
 }
 
 verify_csrf();
@@ -188,7 +192,7 @@ try {
 
     if ($run['status'] !== 'draft') {
         throw new RuntimeException(
-            'Only draft payroll runs can be calculated.'
+            'This payroll run is locked. Only draft payroll runs can be calculated.'
         );
     }
 
@@ -545,9 +549,6 @@ try {
 
         /*
          * 11. Load employee-specific components.
-         *
-         * Only non-statutory earnings and employee deductions
-         * can be assigned individually.
          */
 
         $stmt = $pdo->prepare("
@@ -621,6 +622,7 @@ try {
 
             $amount = 0.0;
             $rate = null;
+            $base = null;
 
             if ($calculationType === 'fixed') {
 
@@ -649,7 +651,6 @@ try {
                     );
                 }
 
-                // Percentage components currently use prorated basic salary.
                 $base = payroll_monthly_proration(
                     $monthlyBasic,
                     $activeStart,
@@ -700,9 +701,7 @@ try {
                 'type' => $assignment['component_type'],
                 'calculation_type' => $calculationType,
                 'rate' => $rate,
-                'base' => $calculationType === 'percentage'
-                    ? $base
-                    : null,
+                'base' => $base,
                 'amount' => $amount,
                 'taxable' => $assignment['is_taxable'],
                 'statutory' => 0,
@@ -736,8 +735,6 @@ try {
 
         /*
          * 13. Calculate NSSF.
-         *
-         * Tier 1 and Tier 2 are calculated separately.
          */
 
         $nssfBase = min(
@@ -986,8 +983,6 @@ try {
 
         /*
          * 24. Replace previous component records.
-         *
-         * This prevents duplicate component rows when recalculating.
          */
 
         $stmt = $pdo->prepare("
@@ -1033,6 +1028,7 @@ try {
             WHERE id = ?
               AND company_id = ?
               AND payroll_run_id = ?
+              AND status IN ('draft', 'calculated')
         ");
 
         $stmt->execute([
@@ -1050,6 +1046,12 @@ try {
             $companyId,
             $runId
         ]);
+
+        if ($stmt->rowCount() > 1) {
+            throw new RuntimeException(
+                'Unexpected payroll item update result.'
+            );
+        }
 
         /*
          * 26. Update payroll run totals in memory.
@@ -1084,6 +1086,7 @@ try {
             processed_at = CURRENT_TIMESTAMP
         WHERE id = ?
           AND company_id = ?
+          AND status = 'draft'
     ");
 
     $stmt->execute([
@@ -1098,6 +1101,12 @@ try {
         $companyId
     ]);
 
+    if ($stmt->rowCount() > 1) {
+        throw new RuntimeException(
+            'Unexpected payroll run update result.'
+        );
+    }
+
     /*
      * 28. Commit transaction.
      */
@@ -1109,7 +1118,8 @@ try {
         'Payroll calculated successfully. Review all figures before approval.'
     );
 
-    redirect('payroll/run.php?id=' . $runId);
+    header('Location: ' . $runUrl);
+    exit;
 
 } catch (Throwable $exception) {
 
@@ -1126,5 +1136,6 @@ try {
         'Payroll calculation failed: ' . $exception->getMessage()
     );
 
-    redirect('payroll/run.php?id=' . $runId);
+    header('Location: ' . $runUrl);
+    exit;
 }

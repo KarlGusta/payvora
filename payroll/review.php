@@ -6,10 +6,12 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/permissions.php';
+require_once __DIR__ . '/../includes/csrf.php';
 
 require_login();
 
 $user = current_user();
+$userId = (int) ($user['id'] ?? 0);
 $companyId = (int) ($user['company_id'] ?? 0);
 $runId = (int) ($_GET['id'] ?? 0);
 
@@ -68,6 +70,13 @@ $stmt = $pdo->prepare("
 $stmt->execute([$runId, $companyId]);
 $payrollItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Determine expected employee payroll status.
+$expectedItemStatus = in_array(
+    $run['status'],
+    ['approved', 'paid'],
+    true
+) ? 'approved' : 'calculated';
+
 // Calculate totals from individual employee records.
 $calculatedTotals = [
     'employees' => count($payrollItems),
@@ -83,7 +92,7 @@ $noNegativeNetPay = true;
 
 foreach ($payrollItems as $item) {
 
-    if ($item['status'] !== 'calculated') {
+    if ($item['status'] !== $expectedItemStatus) {
         $allCalculated = false;
     }
 
@@ -124,6 +133,48 @@ $reviewPassed = (
     $totalsMatch
 );
 
+// Submission permissions.
+$canSubmitPayroll = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager',
+    'payroll_manager'
+]);
+
+// Find the original payroll submitter.
+$stmt = $pdo->prepare("
+    SELECT
+        pal.performed_by,
+        u.name AS submitter_name,
+        pal.created_at AS submitted_at
+    FROM payroll_approval_logs pal
+    LEFT JOIN users u
+        ON u.id = pal.performed_by
+    WHERE pal.payroll_run_id = ?
+      AND pal.company_id = ?
+      AND pal.action = 'submitted'
+    ORDER BY pal.id DESC
+    LIMIT 1
+");
+
+$stmt->execute([$runId, $companyId]);
+$submission = $stmt->fetch(PDO::FETCH_ASSOC);
+
+$submitterId = $submission
+    ? (int) $submission['performed_by']
+    : 0;
+
+$isSubmitter = $submitterId > 0 && $submitterId === $userId;
+
+// Approval permissions.
+$canApprovePayroll = (
+    has_role('company_admin') &&
+    $run['status'] === 'pending_approval' &&
+    !$isSubmitter &&
+    $reviewPassed
+);
+
+// Status styling.
 $statusClasses = [
     'draft' => 'bg-gray-100 text-gray-700',
     'processing' => 'bg-blue-100 text-blue-700',
@@ -247,7 +298,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                         </p>
 
                         <p class="text-xs text-gray-500">
-                            All employee records must be calculated.
+                            All employee records must have the correct status for this payroll stage.
                         </p>
                     </div>
 
@@ -523,7 +574,7 @@ require_once __DIR__ . '/../includes/topbar.php';
 
         <!-- Actions -->
 
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-wrap items-start gap-3">
 
             <a href="<?= e(app_url('payroll/run.php?id=' . $runId)) ?>"
                class="inline-flex items-center px-5 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
@@ -532,8 +583,99 @@ require_once __DIR__ . '/../includes/topbar.php';
 
             <?php if ($reviewPassed && $run['status'] === 'draft'): ?>
 
-                <span class="inline-flex items-center px-5 py-2.5 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium">
-                    Ready for approval submission
+                <?php if ($canSubmitPayroll): ?>
+
+                    <form method="POST"
+                          action="<?= e(app_url('payroll/submit-approval.php')) ?>"
+                          onsubmit="return confirm('Are you sure you want to submit this payroll for approval?');">
+
+                        <?= csrf_field() ?>
+
+                        <input type="hidden" name="run_id" value="<?= (int) $runId ?>">
+
+                        <button type="submit"
+                                class="inline-flex items-center px-5 py-2.5 bg-blue-600 rounded-lg text-sm font-medium text-white hover:bg-blue-700">
+                            Submit for Approval
+                        </button>
+
+                    </form>
+
+                <?php endif; ?>
+
+            <?php elseif ($run['status'] === 'pending_approval'): ?>
+
+                <?php if ($canApprovePayroll): ?>
+
+                    <form method="POST"
+                          action="<?= e(app_url('payroll/approve.php')) ?>"
+                          class="w-full max-w-xl space-y-3"
+                          onsubmit="return confirm('Are you sure you want to approve this payroll? This action will lock the payroll calculations.');">
+
+                        <?= csrf_field() ?>
+
+                        <input type="hidden" name="run_id" value="<?= (int) $runId ?>">
+
+                        <div>
+                            <label for="approval_notes"
+                                   class="block text-sm font-medium text-gray-700 mb-1">
+                                Approval Notes (Optional)
+                            </label>
+
+                            <textarea
+                                id="approval_notes"
+                                name="notes"
+                                rows="3"
+                                maxlength="5000"
+                                placeholder="Add any comments about this payroll approval..."
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            ></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="inline-flex items-center px-5 py-2.5 bg-green-600 rounded-lg text-sm font-medium text-white hover:bg-green-700">
+                            Approve Payroll
+                        </button>
+
+                    </form>
+
+                <?php elseif ($isSubmitter): ?>
+
+                    <div class="w-full max-w-xl rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+
+                        <p class="text-sm font-semibold text-yellow-800">
+                            Awaiting Approval
+                        </p>
+
+                        <p class="text-sm text-yellow-700 mt-1">
+                            You submitted this payroll. Another Company Admin must approve it to maintain separation of duties.
+                        </p>
+
+                    </div>
+
+                <?php elseif (!has_role('company_admin')): ?>
+
+                    <div class="inline-flex items-center px-5 py-2.5 rounded-lg bg-yellow-100 text-yellow-800 text-sm font-medium">
+                        Awaiting Company Admin Approval
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="inline-flex items-center px-5 py-2.5 rounded-lg bg-red-100 text-red-800 text-sm font-medium">
+                        Payroll validation must pass before approval.
+                    </div>
+
+                <?php endif; ?>
+
+            <?php elseif ($run['status'] === 'approved'): ?>
+
+                <span class="inline-flex items-center px-5 py-2.5 rounded-lg bg-green-100 text-green-800 text-sm font-medium">
+                    Payroll Approved
+                </span>
+
+            <?php elseif ($run['status'] === 'paid'): ?>
+
+                <span class="inline-flex items-center px-5 py-2.5 rounded-lg bg-emerald-100 text-emerald-800 text-sm font-medium">
+                    Payroll Paid
                 </span>
 
             <?php endif; ?>

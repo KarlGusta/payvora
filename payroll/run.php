@@ -103,7 +103,14 @@ $statusClasses = [
 $statusClass = $statusClasses[$run['status']] ?? 'bg-gray-100 text-gray-700';
 
 $currency = $run['currency_code'];
+
 $isDraft = $run['status'] === 'draft';
+
+$isLocked = in_array(
+    $run['status'],
+    ['pending_approval', 'approved', 'paid', 'cancelled'],
+    true
+);
 
 $canManagePayroll = has_role([
     'platform_admin',
@@ -145,14 +152,14 @@ $canManagePayroll = has_role([
                     <?= e(ucwords(str_replace('_', ' ', $run['status']))) ?>
                 </span>
 
-                <?php if ($isDraft): ?>
+                <?php if ($isDraft && $canManagePayroll): ?>
 
                     <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
                        class="inline-flex items-center justify-center px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
                         Add Employees
                     </a>
 
-                    <?php if ($canManagePayroll && !empty($payrollItems)): ?>
+                    <?php if (!empty($payrollItems)): ?>
 
                         <form method="POST"
                               action="<?= e(app_url('payroll/calculate.php')) ?>"
@@ -178,6 +185,40 @@ $canManagePayroll = has_role([
             </div>
 
         </div>
+
+        <?php if ($isLocked): ?>
+
+            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5 mb-6">
+
+                <h2 class="text-sm font-semibold text-yellow-800">
+                    Payroll Editing Locked
+                </h2>
+
+                <p class="text-sm text-yellow-700 mt-1">
+
+                    <?php if ($run['status'] === 'pending_approval'): ?>
+
+                        This payroll has been submitted for approval. Employee records and payroll calculations cannot be modified.
+
+                    <?php elseif ($run['status'] === 'approved'): ?>
+
+                        This payroll has been approved. Employee records and payroll calculations are locked.
+
+                    <?php elseif ($run['status'] === 'paid'): ?>
+
+                        This payroll has been paid. Its financial records are locked.
+
+                    <?php elseif ($run['status'] === 'cancelled'): ?>
+
+                        This payroll run has been cancelled and cannot be modified.
+
+                    <?php endif; ?>
+
+                </p>
+
+            </div>
+
+        <?php endif; ?>
 
         <!-- Payroll Information -->
 
@@ -242,80 +283,50 @@ $canManagePayroll = has_role([
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Employees
-                    </p>
-
+                    <p class="text-sm text-gray-500">Employees</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= number_format((int) $run['total_employees']) ?>
                     </p>
-
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Gross Pay
-                    </p>
-
+                    <p class="text-sm text-gray-500">Gross Pay</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_gross_pay'], 2) ?>
                     </p>
-
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Taxable Pay
-                    </p>
-
+                    <p class="text-sm text-gray-500">Taxable Pay</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_taxable_pay'], 2) ?>
                     </p>
-
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Employee Deductions
-                    </p>
-
+                    <p class="text-sm text-gray-500">Employee Deductions</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_employee_deductions'], 2) ?>
                     </p>
-
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Employer Contributions
-                    </p>
-
+                    <p class="text-sm text-gray-500">Employer Contributions</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_employer_contributions'], 2) ?>
                     </p>
-
                 </div>
 
                 <div class="bg-white rounded-xl border border-gray-200 p-5">
-
-                    <p class="text-sm text-gray-500">
-                        Net Pay
-                    </p>
-
+                    <p class="text-sm text-gray-500">Net Pay</p>
                     <p class="text-2xl font-bold text-green-700 mt-2">
                         <?= e($currency) ?>
                         <?= number_format((float) $run['total_net_pay'], 2) ?>
                     </p>
-
                 </div>
 
             </div>
@@ -340,7 +351,7 @@ $canManagePayroll = has_role([
 
                 </div>
 
-                <?php if ($isDraft): ?>
+                <?php if ($isDraft && $canManagePayroll): ?>
 
                     <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
                        class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
@@ -363,7 +374,7 @@ $canManagePayroll = has_role([
                         This payroll run is currently empty. Add employees with valid employment contracts before calculating payroll.
                     </p>
 
-                    <?php if ($isDraft): ?>
+                    <?php if ($isDraft && $canManagePayroll): ?>
 
                         <a href="<?= e(app_url('payroll/add-employees.php?id=' . $runId)) ?>"
                            class="inline-flex items-center justify-center mt-5 px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
@@ -412,6 +423,14 @@ $canManagePayroll = has_role([
                                     Status
                                 </th>
 
+                                <?php if ($isDraft && $canManagePayroll): ?>
+
+                                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">
+                                        Actions
+                                    </th>
+
+                                <?php endif; ?>
+
                             </tr>
 
                         </thead>
@@ -453,38 +472,28 @@ $canManagePayroll = has_role([
                                     </td>
 
                                     <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
-
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['basic_salary'], 2) ?>
-
                                     </td>
 
                                     <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
-
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['total_allowances'], 2) ?>
-
                                     </td>
 
                                     <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
-
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['gross_pay'], 2) ?>
-
                                     </td>
 
                                     <td class="px-5 py-4 text-sm text-right whitespace-nowrap">
-
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['total_employee_deductions'], 2) ?>
-
                                     </td>
 
                                     <td class="px-5 py-4 text-sm font-semibold text-right whitespace-nowrap">
-
                                         <?= e($currency) ?>
                                         <?= number_format((float) $item['net_pay'], 2) ?>
-
                                     </td>
 
                                     <td class="px-5 py-4 text-sm">
@@ -494,6 +503,35 @@ $canManagePayroll = has_role([
                                         </span>
 
                                     </td>
+
+                                    <?php if ($isDraft && $canManagePayroll): ?>
+
+                                        <td class="px-5 py-4 text-right">
+
+                                            <form method="POST"
+                                                  action="<?= e(app_url('payroll/remove-employee.php')) ?>"
+                                                  onsubmit="return confirm('Are you sure you want to remove this employee from the payroll run? This action cannot be undone.');">
+
+                                                <?= csrf_field() ?>
+
+                                                <input type="hidden"
+                                                       name="run_id"
+                                                       value="<?= $runId ?>">
+
+                                                <input type="hidden"
+                                                       name="item_id"
+                                                       value="<?= (int) $item['id'] ?>">
+
+                                                <button type="submit"
+                                                        class="text-sm font-medium text-red-600 hover:text-red-800">
+                                                    Remove
+                                                </button>
+
+                                            </form>
+
+                                        </td>
+
+                                    <?php endif; ?>
 
                                 </tr>
 
