@@ -10,15 +10,20 @@ require_once __DIR__ . '/../../includes/csrf.php';
 
 require_login();
 
+// Users must have permission to view payroll periods.
+require_permission('payroll.view');
+
 $user = current_user();
 $companyId = (int) $user['company_id'];
 
 $pageTitle = 'Pay Periods';
 
+// Only Company Admins and Payroll Managers with payroll.settings
+// permission can create pay periods.
 $canManagePayroll = has_role([
     'company_admin',
     'payroll_manager'
-]);
+]) && has_permission('payroll.settings');
 
 $errors = [];
 $success = '';
@@ -54,9 +59,9 @@ $countryId = (int) $company['country_id'];
 // Handle new pay period.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    // Enforce creation permissions on the backend.
     if (!$canManagePayroll) {
-        http_response_code(403);
-        exit('You do not have permission to create pay periods.');
+        show_access_denied();
     }
 
     verify_csrf();
@@ -173,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Load pay periods.
+// Load pay periods belonging to this company only.
 $stmt = $pdo->prepare("
     SELECT
         pp.*,

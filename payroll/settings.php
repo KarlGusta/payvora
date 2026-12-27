@@ -11,6 +11,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_login();
 
 require_role(['company_admin', 'payroll_manager']);
+require_permission('payroll.settings');
 
 $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);
