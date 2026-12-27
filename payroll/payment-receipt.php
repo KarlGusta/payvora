@@ -28,6 +28,9 @@ if (!has_role([
     exit('You do not have permission to view payment receipts.');
 }
 
+// Check granular payroll viewing permission.
+require_permission('payroll.view');
+
 $paymentId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$paymentId || $paymentId < 1) {
