@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -7,7 +8,11 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/permissions.php';
 require_once __DIR__ . '/../includes/csrf.php';
 
-require_role(['company_admin', 'hr_manager']);
+require_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager'
+]);
 
 $user = current_user();
 $companyId = (int) $user['company_id'];
@@ -26,7 +31,6 @@ $stmt = $pdo->prepare("
 ");
 
 $stmt->execute([$companyId]);
-
 $company = $stmt->fetch();
 
 if (!$company || empty($company['country_id'])) {
@@ -35,32 +39,30 @@ if (!$company || empty($company['country_id'])) {
 
 $countryId = (int) $company['country_id'];
 
-// Load departments.
+// Load departments belonging to this company.
 
 $stmt = $pdo->prepare("
     SELECT id, name
     FROM departments
     WHERE company_id = ?
-    AND status = 'active'
+      AND status = 'active'
     ORDER BY name ASC
 ");
 
 $stmt->execute([$companyId]);
-
 $departments = $stmt->fetchAll();
 
-// Load positions.
+// Load positions belonging to this company.
 
 $stmt = $pdo->prepare("
     SELECT id, title
     FROM positions
     WHERE company_id = ?
-    AND status = 'active'
+      AND status = 'active'
     ORDER BY title ASC
 ");
 
 $stmt->execute([$companyId]);
-
 $positions = $stmt->fetchAll();
 
 // Form values.
@@ -88,7 +90,8 @@ function valid_employee_date(string $date): bool
 {
     $parsed = DateTime::createFromFormat('!Y-m-d', $date);
 
-    return $parsed && $parsed->format('Y-m-d') === $date;
+    return $parsed !== false
+        && $parsed->format('Y-m-d') === $date;
 }
 
 // Process form submission.
@@ -185,17 +188,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Enter a valid date of birth.';
     }
 
-    if ($dateOfBirth !== '' && valid_employee_date($dateOfBirth)) {
+    if (
+        $dateOfBirth !== '' &&
+        valid_employee_date($dateOfBirth)
+    ) {
 
         if ($dateOfBirth > date('Y-m-d')) {
             $errors[] = 'Date of birth cannot be in the future.';
         }
 
-        if ($hireDate !== '' && valid_employee_date($hireDate)) {
-
-            if ($dateOfBirth >= $hireDate) {
-                $errors[] = 'Date of birth must be earlier than the hire date.';
-            }
+        if (
+            $hireDate !== '' &&
+            valid_employee_date($hireDate) &&
+            $dateOfBirth >= $hireDate
+        ) {
+            $errors[] = 'Date of birth must be earlier than the hire date.';
         }
     }
 
@@ -238,8 +245,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 SELECT id
                 FROM departments
                 WHERE id = ?
-                AND company_id = ?
-                AND status = 'active'
+                  AND company_id = ?
+                  AND status = 'active'
                 LIMIT 1
             ");
 
@@ -274,8 +281,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 SELECT id
                 FROM positions
                 WHERE id = ?
-                AND company_id = ?
-                AND status = 'active'
+                  AND company_id = ?
+                  AND status = 'active'
                 LIMIT 1
             ");
 
@@ -291,6 +298,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $validatedPositionId = (int) $position['id'];
             }
+        }
+    }
+
+    // Check employee number uniqueness within this company.
+
+    if (
+        $employeeNumber !== '' &&
+        strlen($employeeNumber) <= 100
+    ) {
+
+        $stmt = $pdo->prepare("
+            SELECT id
+            FROM employees
+            WHERE company_id = ?
+              AND employee_number = ?
+            LIMIT 1
+        ");
+
+        $stmt->execute([
+            $companyId,
+            $employeeNumber
+        ]);
+
+        if ($stmt->fetch()) {
+            $errors[] = 'This employee number already exists in your company.';
         }
     }
 
@@ -358,7 +390,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } catch (PDOException $e) {
 
-            error_log('Payvora employee creation error: ' . $e->getMessage());
+            error_log(
+                'Payvora employee creation error: ' . $e->getMessage()
+            );
 
             if ($e->getCode() === '23000') {
                 $errors[] = 'This employee number already exists in your company.';
@@ -369,8 +403,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Shared field styling (Gmail / Google outlined fields).
+// Shared field styling.
+
 $labelClass = 'block text-xs font-medium text-payvora-muted mb-1.5';
+
 $inputClass = 'w-full px-4 py-2.5 text-sm text-payvora-navy bg-white border border-payvora-border rounded-lg placeholder:text-payvora-muted/70 hover:border-payvora-muted focus:outline-none focus:border-payvora-primary focus:ring-1 focus:ring-payvora-primary transition';
 
 require_once __DIR__ . '/../includes/header.php';
@@ -388,6 +424,7 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="max-w-5xl">
 
             <!-- Heading -->
+
             <div class="flex items-center gap-3 mb-4 px-1">
 
                 <a
@@ -400,12 +437,15 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <div>
                     <h1 class="text-[22px] text-payvora-navy">Add employee</h1>
-                    <p class="text-sm text-payvora-muted">Register a new employee in your organisation.</p>
+                    <p class="text-sm text-payvora-muted">
+                        Register a new employee in your organisation.
+                    </p>
                 </div>
 
             </div>
 
             <!-- Validation errors -->
+
             <?php if (!empty($errors)): ?>
 
                 <div class="mb-3 flex gap-3 p-4 rounded-2xl bg-red-50 text-payvora-danger">
@@ -413,12 +453,18 @@ require_once __DIR__ . '/../includes/header.php';
                     <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
 
                     <div>
-                        <p class="text-sm font-medium mb-1">Please correct the following:</p>
+                        <p class="text-sm font-medium mb-1">
+                            Please correct the following:
+                        </p>
 
                         <ul class="list-disc list-inside text-sm space-y-0.5">
+
                             <?php foreach ($errors as $error): ?>
+
                                 <li><?= e($error) ?></li>
+
                             <?php endforeach; ?>
+
                         </ul>
                     </div>
 
@@ -426,27 +472,41 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php endif; ?>
 
-            <form method="POST" action="<?= app_url('employees/create.php') ?>" class="space-y-3">
+            <form
+                method="POST"
+                action="<?= app_url('employees/create.php') ?>"
+                class="space-y-3"
+            >
 
                 <?= csrf_field() ?>
 
                 <!-- Personal information -->
+
                 <section class="bg-white rounded-2xl overflow-hidden">
 
                     <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+
                         <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
                             <i data-lucide="user" class="w-4 h-4"></i>
                         </span>
+
                         <div>
-                            <h2 class="text-sm font-medium text-payvora-navy">Personal information</h2>
-                            <p class="text-xs text-payvora-muted">Enter the employee's basic personal details.</p>
+                            <h2 class="text-sm font-medium text-payvora-navy">
+                                Personal information
+                            </h2>
+
+                            <p class="text-xs text-payvora-muted">
+                                Enter the employee's basic personal details.
+                            </p>
                         </div>
+
                     </div>
 
                     <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
                             <label class="<?= $labelClass ?>">First name *</label>
+
                             <input
                                 type="text"
                                 name="first_name"
@@ -459,6 +519,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Middle name</label>
+
                             <input
                                 type="text"
                                 name="middle_name"
@@ -470,6 +531,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Last name *</label>
+
                             <input
                                 type="text"
                                 name="last_name"
@@ -482,17 +544,33 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Gender</label>
+
                             <select name="gender" class="<?= $inputClass ?>">
+
                                 <option value="">Select gender</option>
-                                <option value="male" <?= $gender === 'male' ? 'selected' : '' ?>>Male</option>
-                                <option value="female" <?= $gender === 'female' ? 'selected' : '' ?>>Female</option>
-                                <option value="other" <?= $gender === 'other' ? 'selected' : '' ?>>Other</option>
-                                <option value="prefer_not_to_say" <?= $gender === 'prefer_not_to_say' ? 'selected' : '' ?>>Prefer not to say</option>
+
+                                <option value="male" <?= $gender === 'male' ? 'selected' : '' ?>>
+                                    Male
+                                </option>
+
+                                <option value="female" <?= $gender === 'female' ? 'selected' : '' ?>>
+                                    Female
+                                </option>
+
+                                <option value="other" <?= $gender === 'other' ? 'selected' : '' ?>>
+                                    Other
+                                </option>
+
+                                <option value="prefer_not_to_say" <?= $gender === 'prefer_not_to_say' ? 'selected' : '' ?>>
+                                    Prefer not to say
+                                </option>
+
                             </select>
                         </div>
 
                         <div>
                             <label class="<?= $labelClass ?>">Date of birth</label>
+
                             <input
                                 type="date"
                                 name="date_of_birth"
@@ -504,6 +582,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Personal email</label>
+
                             <input
                                 type="email"
                                 name="personal_email"
@@ -515,12 +594,18 @@ require_once __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="md:col-span-2">
-                            <label class="<?= $labelClass ?>">Residential address</label>
+
+                            <label class="<?= $labelClass ?>">
+                                Residential address
+                            </label>
+
                             <textarea
                                 name="address"
                                 rows="3"
+                                maxlength="10000"
                                 class="<?= $inputClass ?>"
                             ><?= e($address) ?></textarea>
+
                         </div>
 
                     </div>
@@ -528,22 +613,32 @@ require_once __DIR__ . '/../includes/header.php';
                 </section>
 
                 <!-- Employment information -->
+
                 <section class="bg-white rounded-2xl overflow-hidden">
 
                     <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+
                         <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
                             <i data-lucide="briefcase-business" class="w-4 h-4"></i>
                         </span>
+
                         <div>
-                            <h2 class="text-sm font-medium text-payvora-navy">Employment information</h2>
-                            <p class="text-xs text-payvora-muted">Employee identification and job details.</p>
+                            <h2 class="text-sm font-medium text-payvora-navy">
+                                Employment information
+                            </h2>
+
+                            <p class="text-xs text-payvora-muted">
+                                Employee identification and job details.
+                            </p>
                         </div>
+
                     </div>
 
                     <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
                             <label class="<?= $labelClass ?>">Employee number *</label>
+
                             <input
                                 type="text"
                                 name="employee_number"
@@ -557,6 +652,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Work email</label>
+
                             <input
                                 type="email"
                                 name="work_email"
@@ -569,6 +665,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Work phone</label>
+
                             <input
                                 type="tel"
                                 name="phone"
@@ -581,6 +678,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Hire date *</label>
+
                             <input
                                 type="date"
                                 name="hire_date"
@@ -592,41 +690,67 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Department</label>
+
                             <select name="department_id" class="<?= $inputClass ?>">
+
                                 <option value="">Select department</option>
+
                                 <?php foreach ($departments as $department): ?>
+
                                     <option
                                         value="<?= (int) $department['id'] ?>"
                                         <?= (string) $departmentId === (string) $department['id'] ? 'selected' : '' ?>
                                     >
                                         <?= e($department['name']) ?>
                                     </option>
+
                                 <?php endforeach; ?>
+
                             </select>
                         </div>
 
                         <div>
                             <label class="<?= $labelClass ?>">Position</label>
+
                             <select name="position_id" class="<?= $inputClass ?>">
+
                                 <option value="">Select position</option>
+
                                 <?php foreach ($positions as $position): ?>
+
                                     <option
                                         value="<?= (int) $position['id'] ?>"
                                         <?= (string) $positionId === (string) $position['id'] ? 'selected' : '' ?>
                                     >
                                         <?= e($position['title']) ?>
                                     </option>
+
                                 <?php endforeach; ?>
+
                             </select>
                         </div>
 
                         <div>
                             <label class="<?= $labelClass ?>">Employment status</label>
+
                             <select name="employment_status" class="<?= $inputClass ?>">
-                                <option value="active" <?= $employmentStatus === 'active' ? 'selected' : '' ?>>Active</option>
-                                <option value="on_leave" <?= $employmentStatus === 'on_leave' ? 'selected' : '' ?>>On Leave</option>
-                                <option value="terminated" <?= $employmentStatus === 'terminated' ? 'selected' : '' ?>>Terminated</option>
-                                <option value="resigned" <?= $employmentStatus === 'resigned' ? 'selected' : '' ?>>Resigned</option>
+
+                                <option value="active" <?= $employmentStatus === 'active' ? 'selected' : '' ?>>
+                                    Active
+                                </option>
+
+                                <option value="on_leave" <?= $employmentStatus === 'on_leave' ? 'selected' : '' ?>>
+                                    On Leave
+                                </option>
+
+                                <option value="terminated" <?= $employmentStatus === 'terminated' ? 'selected' : '' ?>>
+                                    Terminated
+                                </option>
+
+                                <option value="resigned" <?= $employmentStatus === 'resigned' ? 'selected' : '' ?>>
+                                    Resigned
+                                </option>
+
                             </select>
                         </div>
 
@@ -635,22 +759,32 @@ require_once __DIR__ . '/../includes/header.php';
                 </section>
 
                 <!-- Emergency contact -->
+
                 <section class="bg-white rounded-2xl overflow-hidden">
 
                     <div class="flex items-center gap-3 px-5 py-4 border-b border-black/5">
+
                         <span class="w-9 h-9 rounded-full bg-payvora-light text-payvora-primary flex items-center justify-center">
                             <i data-lucide="phone-call" class="w-4 h-4"></i>
                         </span>
+
                         <div>
-                            <h2 class="text-sm font-medium text-payvora-navy">Emergency contact</h2>
-                            <p class="text-xs text-payvora-muted">Contact details of someone to reach in an emergency.</p>
+                            <h2 class="text-sm font-medium text-payvora-navy">
+                                Emergency contact
+                            </h2>
+
+                            <p class="text-xs text-payvora-muted">
+                                Contact details of someone to reach in an emergency.
+                            </p>
                         </div>
+
                     </div>
 
                     <div class="p-5 grid md:grid-cols-2 gap-5">
 
                         <div>
                             <label class="<?= $labelClass ?>">Contact name</label>
+
                             <input
                                 type="text"
                                 name="emergency_contact_name"
@@ -663,6 +797,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                         <div>
                             <label class="<?= $labelClass ?>">Contact phone</label>
+
                             <input
                                 type="tel"
                                 name="emergency_contact_phone"
@@ -678,6 +813,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </section>
 
                 <!-- Form actions -->
+
                 <div class="flex flex-col-reverse sm:flex-row justify-end items-center gap-2 px-1 pt-1">
 
                     <a

@@ -13,6 +13,9 @@ require_login();
 // Only Company Admins can approve payroll.
 require_role('company_admin');
 
+// Check granular payroll approval permission.
+require_permission('payroll.approve');
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('Method not allowed.');

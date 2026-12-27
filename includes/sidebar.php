@@ -1,6 +1,8 @@
 
 <?php
 
+require_once __DIR__ . '/permissions.php';
+
 $currentPage = basename($_SERVER['PHP_SELF']);
 $currentDirectory = basename(dirname($_SERVER['PHP_SELF']));
 
@@ -86,12 +88,37 @@ if ($isEmployee) {
 
     $sections['Management'] = [];
 
-    if (has_role(['platform_admin', 'company_admin', 'hr_manager'])) {
-        $sections['Management'][] = ['reports/index.php', 'chart-no-axes-combined', 'Reports', $currentDirectory === 'reports'];
+    // User Management
+    if (
+        has_role(['platform_admin', 'company_admin']) &&
+        has_permission('users.view')
+    ) {
+        $sections['Management'][] = [
+            'users/index.php',
+            'users',
+            'User Management',
+            $currentDirectory === 'users'
+        ];
     }
 
+    // Reports
+    if (has_role(['platform_admin', 'company_admin', 'hr_manager'])) {
+        $sections['Management'][] = [
+            'reports/index.php',
+            'chart-no-axes-combined',
+            'Reports',
+            $currentDirectory === 'reports'
+        ];
+    }
+
+    // Company Settings
     if (has_role(['platform_admin', 'company_admin'])) {
-        $sections['Management'][] = ['settings/index.php', 'sliders-horizontal', 'Company Settings', $currentDirectory === 'settings'];
+        $sections['Management'][] = [
+            'settings/index.php',
+            'sliders-horizontal',
+            'Company Settings',
+            $currentDirectory === 'settings'
+        ];
     }
 
 }

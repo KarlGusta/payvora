@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -14,6 +13,8 @@ require_role([
     'hr_manager',
     'payroll_manager'
 ]);
+
+require_permission('payroll.calculate');
 
 $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);

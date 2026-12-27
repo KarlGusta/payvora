@@ -10,6 +10,8 @@ require_once __DIR__ . '/../includes/csrf.php';
 
 require_login();
 
+require_permission('payroll.view');
+
 $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);
 $userId = (int) ($user['id'] ?? 0);

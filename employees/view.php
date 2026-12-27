@@ -10,19 +10,39 @@ require_once __DIR__ . '/../includes/csrf.php';
 
 require_login();
 
+require_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager',
+    'payroll_manager',
+    'employee'
+]);
+
 $user = current_user();
 $companyId = (int) $user['company_id'];
+$userId = (int) $user['id'];
+
+$isEmployee = has_role('employee');
 
 $pageTitle = 'Employee Profile';
 
-$canManageEmployees = has_role(['company_admin', 'hr_manager']);
-$canManagePayroll = has_role(['company_admin', 'payroll_manager']);
+$canManageEmployees = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager'
+]);
+
+$canManagePayroll = has_role([
+    'platform_admin',
+    'company_admin',
+    'payroll_manager'
+]);
 
 $employeeId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$employeeId || $employeeId < 1) {
-    set_flash('error', 'Invalid employee selected.');
-    redirect(app_url('employees/index.php'));
+    http_response_code(400);
+    exit('Invalid employee selected.');
 }
 
 $stmt = $pdo->prepare("
@@ -46,8 +66,17 @@ $stmt->execute([$employeeId, $companyId]);
 $employee = $stmt->fetch();
 
 if (!$employee) {
-    set_flash('error', 'Employee not found.');
-    redirect(app_url('employees/index.php'));
+    http_response_code(404);
+    exit('Employee not found.');
+}
+
+// Employees can only access their own linked employee record.
+if (
+    $isEmployee
+    && (int) ($employee['user_id'] ?? 0) !== $userId
+) {
+    http_response_code(403);
+    exit('You do not have permission to access this employee profile.');
 }
 
 $isArchived = !empty($employee['archived_at']);
@@ -82,9 +111,11 @@ function profile_status_class($status): string
     };
 }
 
-$backUrl = $isArchived
-    ? app_url('employees/archived.php')
-    : app_url('employees/index.php');
+$backUrl = $isEmployee
+    ? app_url('employees/profile.php')
+    : ($isArchived
+        ? app_url('employees/archived.php')
+        : app_url('employees/index.php'));
 
 $errors = [];
 
@@ -219,9 +250,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $selectedComponent = null;
 
         if ($componentId) {
-            // Enforce the same restrictions on the server.
-            // This prevents manually submitted requests from assigning
-            // statutory components or employer contributions.
             $stmt = $pdo->prepare("
                 SELECT *
                 FROM payroll_component_definitions
@@ -423,14 +451,12 @@ $effectiveReliefAmount = $reliefAmountValue !== ''
     ? (float) $reliefAmountValue
     : $companyReliefAmount;
 
-// A non-resident must not receive resident personal relief.
 if ($effectiveTaxResidency === 'non_resident') {
     $effectiveApplyRelief = 0;
     $effectiveReliefAmount = 0;
 }
 
 // Load employee salary component assignments.
-// Existing assignments remain visible, including any older restricted records.
 $stmt = $pdo->prepare("
     SELECT
         epc.*,
@@ -475,11 +501,11 @@ foreach ($employeeComponents as $component) {
 
         <div class="mb-8">
 
-            <a href="<?= $backUrl ?>"
+            <a href="<?= e($backUrl) ?>"
                class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-indigo-600 mb-4">
 
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                <?= $isArchived ? 'Back to Archived Employees' : 'Back to Employees' ?>
+                <?= $isEmployee ? 'Back to My Profile' : ($isArchived ? 'Back to Archived Employees' : 'Back to Employees') ?>
 
             </a>
 
@@ -515,7 +541,7 @@ foreach ($employeeComponents as $component) {
 
                         <?php if ($isArchived): ?>
 
-                            <a href="<?= app_url('employees/restore.php?id=' . $employeeId) ?>"
+                            <a href="<?= e(app_url('employees/restore.php?id=' . $employeeId)) ?>"
                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-xl text-sm font-semibold hover:bg-green-700">
 
                                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -525,7 +551,7 @@ foreach ($employeeComponents as $component) {
 
                         <?php else: ?>
 
-                            <a href="<?= app_url('employees/edit.php?id=' . $employeeId) ?>"
+                            <a href="<?= e(app_url('employees/edit.php?id=' . $employeeId)) ?>"
                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-payvora-primary text-white rounded-xl text-sm font-semibold hover:bg-indigo-700">
 
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -533,7 +559,7 @@ foreach ($employeeComponents as $component) {
 
                             </a>
 
-                            <a href="<?= app_url('employees/archive.php?id=' . $employeeId) ?>"
+                            <a href="<?= e(app_url('employees/archive.php?id=' . $employeeId)) ?>"
                                class="inline-flex items-center gap-2 px-5 py-2.5 border border-red-300 text-red-600 rounded-xl text-sm font-semibold hover:bg-red-50">
 
                                 <i data-lucide="archive" class="w-4 h-4"></i>
@@ -1356,12 +1382,12 @@ foreach ($employeeComponents as $component) {
 
         <div class="mt-6">
 
-            <a href="<?= $backUrl ?>"
+            <a href="<?= e($backUrl) ?>"
                class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800">
 
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
 
-                <?= $isArchived ? 'Return to Archived Employees' : 'Return to Employee Directory' ?>
+                <?= $isEmployee ? 'Return to My Profile' : ($isArchived ? 'Return to Archived Employees' : 'Return to Employee Directory') ?>
 
             </a>
 

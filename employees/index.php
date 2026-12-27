@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../config/app.php';
@@ -8,10 +9,21 @@ require_once __DIR__ . '/../includes/permissions.php';
 
 require_login();
 
+// Restrict employee directory access to authorized management roles.
+require_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager'
+]);
+
 $user = current_user();
 $companyId = (int) $user['company_id'];
 
-$canManageEmployees = has_role(['company_admin', 'hr_manager']);
+$canManageEmployees = has_role([
+    'platform_admin',
+    'company_admin',
+    'hr_manager'
+]);
 
 $pageTitle = 'Employees';
 
@@ -270,7 +282,7 @@ require_once __DIR__ . '/../includes/header.php';
         <!-- Directory -->
         <section class="bg-white rounded-2xl overflow-hidden mt-3">
 
-            <!-- Search bar (Gmail pill) -->
+            <!-- Search bar -->
             <div class="px-4 pt-4 pb-2">
                 <form method="GET" class="flex items-center gap-2">
 
@@ -302,7 +314,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </form>
             </div>
 
-            <!-- Status tabs (Gmail inbox tabs) -->
+            <!-- Status tabs -->
             <nav class="flex items-center gap-1 px-4 border-b border-black/5 overflow-x-auto">
                 <?php foreach ($statusTabs as $value => $label): ?>
                     <?php $isActive = $status === $value; ?>
@@ -317,7 +329,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </nav>
 
-            <!-- Toolbar: range + pager -->
+            <!-- Toolbar -->
             <div class="flex items-center justify-between px-5 py-2 text-xs text-payvora-muted border-b border-black/5">
                 <span>
                     <?= number_format($totalEmployees) ?>
@@ -360,7 +372,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
             </div>
 
-            <!-- Column header (desktop only) -->
+            <!-- Column header -->
             <?php if (!empty($employees)): ?>
                 <div class="hidden lg:grid grid-cols-[minmax(0,2.2fr)_1fr_minmax(0,1.5fr)_1fr_7rem_9rem] gap-4 px-5 py-2 text-xs text-payvora-muted border-b border-black/5">
                     <span>Employee</span>
@@ -395,32 +407,50 @@ require_once __DIR__ . '/../includes/header.php';
                             ($employee['middle_name'] ?? '') . ' ' .
                             $employee['last_name']
                         ));
-                        $initial = mb_strtoupper(mb_substr($employee['first_name'], 0, 1));
-                        $viewUrl = app_url('employees/view.php?id=' . (int) $employee['id']);
+
+                        $initial = mb_strtoupper(
+                            mb_substr($employee['first_name'], 0, 1)
+                        );
+
+                        $viewUrl = app_url(
+                            'employees/view.php?id=' . (int) $employee['id']
+                        );
                         ?>
 
                         <li class="group relative lg:grid lg:grid-cols-[minmax(0,2.2fr)_1fr_minmax(0,1.5fr)_1fr_7rem_9rem] lg:items-center gap-4 px-5 py-3 hover:bg-[#f6f7fb] hover:shadow-[inset_0_-1px_0_0_rgba(0,0,0,0.04)] transition-colors">
 
                             <!-- Employee -->
-                            <a href="<?= $viewUrl ?>" class="flex items-center gap-3 min-w-0">
+                            <a href="<?= e($viewUrl) ?>" class="flex items-center gap-3 min-w-0">
                                 <span class="w-10 h-10 shrink-0 rounded-full text-white text-sm font-medium flex items-center justify-center <?= employee_avatar_class((int) $employee['id']) ?>">
                                     <?= e($initial) ?>
                                 </span>
+
                                 <span class="min-w-0">
-                                    <span class="block text-sm font-medium text-payvora-navy truncate"><?= e($fullName) ?></span>
-                                    <span class="block text-xs text-payvora-muted truncate"><?= e($employee['work_email'] ?: 'No work email') ?></span>
+                                    <span class="block text-sm font-medium text-payvora-navy truncate">
+                                        <?= e($fullName) ?>
+                                    </span>
+
+                                    <span class="block text-xs text-payvora-muted truncate">
+                                        <?= e($employee['work_email'] ?: 'No work email') ?>
+                                    </span>
                                 </span>
                             </a>
 
                             <!-- Employee ID -->
                             <p class="mt-2 lg:mt-0 text-sm text-payvora-muted">
-                                <span class="lg:hidden text-xs">ID: </span><?= e($employee['employee_number']) ?>
+                                <span class="lg:hidden text-xs">ID: </span>
+                                <?= e($employee['employee_number']) ?>
                             </p>
 
                             <!-- Department / position -->
                             <div class="min-w-0 mt-1 lg:mt-0">
-                                <p class="text-sm text-payvora-navy truncate"><?= e($employee['department_name'] ?? 'Not assigned') ?></p>
-                                <p class="text-xs text-payvora-muted truncate"><?= e($employee['position_title'] ?? 'Not assigned') ?></p>
+                                <p class="text-sm text-payvora-navy truncate">
+                                    <?= e($employee['department_name'] ?? 'Not assigned') ?>
+                                </p>
+
+                                <p class="text-xs text-payvora-muted truncate">
+                                    <?= e($employee['position_title'] ?? 'Not assigned') ?>
+                                </p>
                             </div>
 
                             <!-- Hire date -->
@@ -439,8 +469,9 @@ require_once __DIR__ . '/../includes/header.php';
 
                             <!-- Actions -->
                             <div class="mt-3 lg:mt-0 flex items-center lg:justify-end gap-1">
+
                                 <a
-                                    href="<?= $viewUrl ?>"
+                                    href="<?= e($viewUrl) ?>"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-payvora-primary hover:bg-payvora-light transition-colors"
                                 >
                                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
@@ -449,7 +480,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                                 <?php if ($canManageEmployees): ?>
                                     <a
-                                        href="<?= app_url('employees/status.php?id=' . (int) $employee['id']) ?>"
+                                        href="<?= e(app_url('employees/status.php?id=' . (int) $employee['id'])) ?>"
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-payvora-muted hover:bg-black/5 hover:text-payvora-navy transition-colors"
                                         title="Change status"
                                     >
@@ -457,6 +488,7 @@ require_once __DIR__ . '/../includes/header.php';
                                         Status
                                     </a>
                                 <?php endif; ?>
+
                             </div>
 
                         </li>
@@ -470,15 +502,18 @@ require_once __DIR__ . '/../includes/header.php';
             <!-- Footer pager -->
             <?php if ($totalPages > 1): ?>
                 <div class="flex items-center justify-between px-5 py-3 border-t border-black/5 text-xs text-payvora-muted">
+
                     <span>Page <?= $page ?> of <?= $totalPages ?></span>
 
                     <div class="flex items-center gap-1">
+
                         <?php if ($page > 1): ?>
                             <a
                                 href="<?= e(employees_query(['page' => $page - 1])) ?>"
                                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm text-payvora-navy hover:bg-black/5"
                             >
-                                <i data-lucide="chevron-left" class="w-4 h-4"></i> Newer
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                Newer
                             </a>
                         <?php endif; ?>
 
@@ -487,9 +522,11 @@ require_once __DIR__ . '/../includes/header.php';
                                 href="<?= e(employees_query(['page' => $page + 1])) ?>"
                                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm text-payvora-navy hover:bg-black/5"
                             >
-                                Older <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                Older
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
                             </a>
                         <?php endif; ?>
+
                     </div>
                 </div>
             <?php endif; ?>

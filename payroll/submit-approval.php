@@ -17,6 +17,8 @@ require_role([
     'payroll_manager'
 ]);
 
+require_permission('payroll.submit');
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('Method not allowed.');
