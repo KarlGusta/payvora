@@ -9,7 +9,9 @@ require_once __DIR__ . '/../../includes/permissions.php';
 require_once __DIR__ . '/../../includes/csrf.php';
 
 require_login();
+
 require_role(['company_admin', 'payroll_manager']);
+require_permission('payroll.settings');
 
 $user = current_user();
 $companyId = (int) ($user['company_id'] ?? 0);
@@ -64,9 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Enter a component name of up to 150 characters.';
         }
 
-        if (
-            !preg_match('/^[A-Z0-9_]{2,100}$/', $componentCode)
-        ) {
+        if (!preg_match('/^[A-Z0-9_]{2,100}$/', $componentCode)) {
             $errors[] = 'Use 2 to 100 characters for the code, with letters, numbers or underscores only.';
         }
 
